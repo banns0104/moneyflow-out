@@ -1,0 +1,3243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>어바웃피싱 머니 전체 플로우 프로토타입</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+html, body {
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.02em;
+  color: #191919;
+  background: #F4F5F8;
+  background-image: radial-gradient(1200px 600px at 20% -10%, rgba(49,130,246,0.06) 0, transparent 60%),
+                    radial-gradient(1000px 600px at 100% 20%, rgba(99,51,224,0.05) 0, transparent 55%);
+  background-attachment: fixed;
+  line-height: 1.5;
+}
+.page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 48px 32px 120px;
+}
+
+/* 상단 타이틀 */
+.doc-header {
+  margin-bottom: 56px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid #E5E7EB;
+}
+.doc-header .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  background: linear-gradient(135deg, #EEEBFF 0%, #E6E0FF 100%);
+  color: #6333E0;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 999px;
+  margin-bottom: 16px;
+  letter-spacing: 0.05em;
+  border: 1px solid rgba(99,51,224,0.12);
+}
+.doc-header .eyebrow::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #6333E0;
+  box-shadow: 0 0 0 3px rgba(99,51,224,0.18);
+}
+.doc-header h1 {
+  font-size: 32px;
+  font-weight: 800;
+  color: #191919;
+  margin-bottom: 12px;
+  letter-spacing: -0.03em;
+}
+.doc-header .sub {
+  font-size: 15px;
+  color: #555555;
+  line-height: 1.65;
+  max-width: 760px;
+}
+.doc-header .meta {
+  margin-top: 20px;
+  display: flex;
+  gap: 24px;
+  font-size: 13px;
+  color: #888888;
+}
+.doc-header .meta span b { color: #333333; font-weight: 600; }
+
+/* 섹션 */
+.section { margin-bottom: 72px; }
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.section-num {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2B2B2B 0%, #0F0F0F 100%);
+  color: white;
+  font-weight: 800;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.section-head h2 {
+  font-size: 24px;
+  font-weight: 800;
+  color: #191919;
+  letter-spacing: -0.03em;
+}
+.section-head .tag {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+.tag-app { background: #E8F1FE; color: #3182F6; }
+.tag-web { background: #FEECEC; color: #DC2626; }
+.tag-mix { background: #F3F0FF; color: #6333E0; }
+.section-desc {
+  margin: 0 0 36px 60px;
+  font-size: 14px;
+  color: #555555;
+  line-height: 1.65;
+  max-width: 900px;
+}
+
+/* 스크린 + 설명 카드 */
+.screen-row {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 40px;
+  align-items: start;
+  padding: 28px 28px 28px 28px;
+  background: white;
+  border-radius: 20px;
+  border: 1px solid #EAECEF;
+  box-shadow: 0 1px 2px rgba(16,24,40,0.04), 0 8px 24px rgba(16,24,40,0.04);
+  margin-bottom: 20px;
+  position: relative;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.screen-row:hover {
+  box-shadow: 0 2px 6px rgba(16,24,40,0.06), 0 16px 40px rgba(16,24,40,0.06);
+}
+.screen-row + .screen-row::before {
+  content: '';
+  position: absolute;
+  top: -22px;
+  left: 178px;
+  width: 2px;
+  height: 20px;
+  background: linear-gradient(to bottom, rgba(188,188,188,0), #BCBCBC);
+  border-radius: 2px;
+}
+.screen-row + .screen-row::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 175px;
+  width: 8px; height: 8px;
+  border-right: 2px solid #BCBCBC;
+  border-bottom: 2px solid #BCBCBC;
+  transform: rotate(45deg);
+}
+
+/* 폰 목업 */
+.phone-wrap {
+  position: relative;
+}
+.phone {
+  width: 320px;
+  height: 640px;
+  background: white;
+  border-radius: 36px;
+  border: 10px solid #0F0F0F;
+  box-shadow:
+    0 1px 0 1px rgba(255,255,255,0.05) inset,
+    0 0 0 1px #2B2B2B,
+    0 16px 40px rgba(16,24,40,0.18),
+    0 6px 12px rgba(16,24,40,0.08);
+  overflow: hidden;
+  position: relative;
+}
+.phone-notch {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 88px;
+  height: 22px;
+  background: #0F0F0F;
+  border-radius: 0 0 14px 14px;
+  z-index: 50;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.03) inset;
+}
+.phone-inner {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+.phone-label {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #888888;
+  letter-spacing: -0.01em;
+}
+.phone-label b { color: #191919; font-weight: 700; }
+.phone-tag {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  vertical-align: 2px;
+}
+.pt-app { background: #E8F1FE; color: #3182F6; }
+.pt-web { background: #FEECEC; color: #DC2626; }
+
+/* 상단 상태바 (공통) */
+.statusbar {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px 0 24px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #191919;
+  background: white;
+}
+.statusbar-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.statusbar-right svg { display: block; }
+
+/* URL bar (웹뷰) */
+.urlbar {
+  height: 28px;
+  background: #EDEDED;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #555555;
+  border-bottom: 1px solid #D9D9D9;
+}
+.urlbar .lock {
+  width: 9px; height: 9px;
+  border: 1.5px solid #777;
+  border-radius: 2px;
+  position: relative;
+  margin-top: -2px;
+}
+.urlbar .lock::before {
+  content:'';
+  position: absolute;
+  top: -4px; left: 1.5px;
+  width: 3px; height: 4px;
+  border: 1.5px solid #777;
+  border-bottom: none;
+  border-radius: 2px 2px 0 0;
+}
+
+/* 어바웃피싱 헤더 */
+.af-header {
+  height: 52px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: white;
+  border-bottom: 1px solid #F5F5F5;
+}
+.af-header .title {
+  font-size: 19px;
+  font-weight: 800;
+  color: #191919;
+  letter-spacing: -0.03em;
+}
+.af-header .icons { display: flex; align-items: center; gap: 14px; color: #191919; }
+.af-header .icons svg { width: 20px; height: 20px; stroke: #191919; }
+
+.af-back {
+  width: 20px; height: 20px;
+  stroke: #191919; stroke-width: 2;
+  fill: none;
+}
+
+/* 웰컴 웹뷰 헤더 */
+.welcome-header {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  border-bottom: 1px solid #EEEEEE;
+  background: white;
+  position: relative;
+}
+.welcome-header .back {
+  width: 22px; height: 22px;
+  cursor: pointer;
+}
+.welcome-header .wh-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 15px;
+  font-weight: 700;
+  color: #191919;
+}
+.welcome-header .wh-right {
+  margin-left: auto;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+/* 본문 스크롤 영역 */
+.screen {
+  height: calc(640px - 20px);
+  overflow-y: auto;
+  background: white;
+}
+.screen::-webkit-scrollbar { display: none; }
+.screen { scrollbar-width: none; }
+
+/* 공통 버튼 (웰컴 웹뷰) */
+.btn-welcome {
+  width: 100%;
+  height: 48px;
+  background: linear-gradient(180deg, #E53939 0%, #C91F1F 100%);
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: -0.01em;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.15) inset, 0 2px 6px rgba(220,38,38,0.2);
+  transition: filter 0.15s ease;
+}
+.btn-welcome:hover { filter: brightness(1.04); }
+.btn-welcome.disabled {
+  background: #E5E7EB;
+  color: #9CA3AF;
+  cursor: not-allowed;
+}
+.btn-welcome.outline {
+  background: white;
+  color: #555555;
+  border: 1px solid #E5E7EB;
+}
+
+.btn-af-primary {
+  width: 100%;
+  height: 52px;
+  background: #3182F6;
+  background-image: linear-gradient(180deg, #4A95FA 0%, #2B78EC 100%);
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  letter-spacing: -0.01em;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.15) inset, 0 2px 6px rgba(49,130,246,0.25);
+  transition: filter 0.15s ease;
+}
+.btn-af-primary:hover { filter: brightness(1.04); }
+.btn-af-dark {
+  background: linear-gradient(180deg, #2B2B2B 0%, #0F0F0F 100%);
+  color: white;
+  border-radius: 12px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 2px 6px rgba(0,0,0,0.12);
+}
+
+/* 설명 패널 */
+.desc-panel {
+  padding: 8px 8px 8px 0;
+}
+.desc-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #6333E0;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.desc-step .n {
+  background: #EEEBFF;
+  color: #6333E0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.desc-step .t {
+  color: #888888;
+  font-weight: 600;
+  font-size: 11px;
+}
+.desc-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #191919;
+  margin-bottom: 8px;
+  letter-spacing: -0.03em;
+}
+.desc-sub {
+  font-size: 14px;
+  color: #555555;
+  line-height: 1.65;
+  margin-bottom: 18px;
+}
+
+.desc-block {
+  background: #F8F9FB;
+  border: 1px solid #EEF0F4;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 12px;
+}
+.desc-block h4 {
+  font-size: 13px;
+  font-weight: 700;
+  color: #191919;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.desc-block h4 .dot {
+  width: 6px; height: 6px;
+  background: #3182F6;
+  border-radius: 50%;
+}
+.desc-block ul { list-style: none; padding: 0; margin: 0; }
+.desc-block li {
+  font-size: 13px;
+  color: #333333;
+  line-height: 1.7;
+  padding-left: 14px;
+  position: relative;
+}
+.desc-block li::before {
+  content: '';
+  position: absolute;
+  left: 4px; top: 9px;
+  width: 4px; height: 4px;
+  background: #BCBCBC;
+  border-radius: 50%;
+}
+.desc-block li b { font-weight: 700; color: #191919; }
+.desc-block li .hl { color: #DC2626; font-weight: 700; }
+.desc-block li .hl-blue { color: #3182F6; font-weight: 700; }
+
+.desc-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: -6px;
+  margin-bottom: 16px;
+}
+.chip {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #F5F6F8;
+  color: #555555;
+  border: 1px solid #EAECEF;
+  letter-spacing: -0.005em;
+}
+.chip.api { background: #FFF7ED; color: #B45309; border-color: #FED7AA; }
+.chip.action { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+.chip.policy { background: #EEF2FF; color: #4338CA; border-color: #C7D2FE; }
+
+/* ===== 어바웃피싱 네이티브 컴포넌트 ===== */
+.af-money-card {
+  margin: 16px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255,184,0,0.08) 0%, transparent 50%),
+    linear-gradient(135deg, #262626 0%, #141414 100%);
+  border-radius: 16px;
+  padding: 16px;
+  color: white;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.af-money-card .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.af-money-card .left-icon {
+  width: 22px; height: 22px;
+  background: #FFB800;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: white;
+}
+.af-money-card .amount {
+  font-size: 18px;
+  font-weight: 800;
+  color: white;
+}
+.af-money-card .sub {
+  font-size: 11px;
+  color: #888888;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.af-money-card .charge-btn {
+  background: rgba(255,255,255,0.12);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.af-money-card .bonus-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  background: #FF5050;
+  color: white;
+  padding: 2px 7px;
+  border-radius: 999px;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+.af-money-card .row > div:first-child { min-width: 0; flex: 1; }
+.af-money-card .amount { white-space: nowrap; }
+
+/* 홈 카테고리 */
+.home-banner {
+  margin: 12px 16px 20px;
+  aspect-ratio: 16 / 8;
+  background:
+    radial-gradient(circle at 85% 25%, rgba(255,255,255,0.18) 0%, transparent 40%),
+    radial-gradient(circle at 15% 80%, rgba(255,255,255,0.1) 0%, transparent 40%),
+    linear-gradient(135deg, #6333E0 0%, #9B7CE8 100%);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  color: white;
+  padding: 0 22px;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  position: relative;
+  overflow: hidden;
+  line-height: 1.3;
+}
+.home-banner::before {
+  content: '낚시대회';
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 3px 8px;
+  background: rgba(15,15,15,0.55);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 4px;
+  letter-spacing: 0.02em;
+}
+.home-banner .txt-sub {
+  position: absolute;
+  bottom: 14px;
+  left: 22px;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.85;
+  letter-spacing: -0.01em;
+}
+.home-banner .txt-indicator {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  padding: 3px 10px;
+  background: rgba(0,0,0,0.35);
+  color: white;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px 8px;
+  padding: 0 16px 16px;
+}
+.home-grid .cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.home-grid .ico {
+  width: 40px; height: 40px;
+  background: #F5F5F5;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.home-grid .ico svg { width: 22px; height: 22px; }
+.home-grid .lbl { font-size: 10px; color: #333333; font-weight: 500; }
+
+/* 마이페이지 프로필 */
+.af-profile-card {
+  padding: 20px 16px 16px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border-bottom: 1px solid #F5F5F5;
+}
+.af-avatar {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: #F5F5F5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Ccircle cx='28' cy='22' r='9' fill='%23BCBCBC'/%3E%3Cpath d='M12 48 Q12 34 28 34 Q44 34 44 48' fill='%23BCBCBC'/%3E%3C/svg%3E") center/cover;
+  flex-shrink: 0;
+}
+.af-profile-info h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #191919;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.af-profile-info .badge {
+  font-size: 9px;
+  padding: 2px 6px;
+  background: #E8F8F1;
+  color: #10B981;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.af-profile-info p {
+  font-size: 12px;
+  color: #555555;
+  line-height: 1.5;
+  margin-bottom: 6px;
+}
+.af-profile-info .ig { font-size: 11px; color: #888888; }
+
+/* 마이페이지 머니 가입 카드 */
+.af-money-join {
+  margin: 16px;
+  padding: 14px 16px;
+  background: #F7F8FA;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.af-money-join .left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.af-money-join .m-ico {
+  width: 22px; height: 22px;
+  background: #FFB800;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: white;
+  margin-top: 2px;
+}
+.af-money-join .ttl { font-size: 13px; font-weight: 700; color: #191919; margin-bottom: 2px; }
+.af-money-join .ttl .mark {
+    display: inline-block;
+    font-size: 9px;
+    background: #3182F6;
+    color: white;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-left: 4px;
+    vertical-align: 2px;
+    font-weight: 700;
+}
+.af-money-join .txt { font-size: 11px; color: #888888; }
+.af-money-join .join-btn {
+  flex-shrink: 0;
+  background: white;
+  border: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: #191919;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  position: relative;
+}
+.af-money-join .join-btn::after {
+  content: '+ 보너스';
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  background: #FF5050;
+  color: white;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+
+/* 하단 탭바 */
+.af-tabbar {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 56px;
+  background: #FBFBFB;
+  border-top: 1px solid #EEEEEE;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 4px 0 10px;
+}
+.af-tabbar .tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 9px;
+  color: #BCBCBC;
+  font-weight: 500;
+}
+.af-tabbar .tab.active { color: #191919; font-weight: 700; }
+.af-tabbar .tab svg { width: 18px; height: 18px; stroke-width: 1.8; fill: none; }
+
+/* ===== 웰컴 웹뷰 컴포넌트 ===== */
+.welcome-body {
+  padding: 20px 20px 88px;
+  background: white;
+  height: calc(100% - 116px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.welcome-body::-webkit-scrollbar { display: none; }
+.welcome-body.no-header {
+  height: calc(100% - 68px);
+}
+.welcome-body h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #191919;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+.welcome-body p.lead {
+  font-size: 13px;
+  color: #555555;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+.welcome-body p.lead b { color: #DC2626; font-weight: 700; }
+
+/* KCB 페이지 */
+.kcb-header {
+  padding: 20px 20px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.kcb-pass {
+  display: inline-block;
+  padding: 4px 8px;
+  background: #FF1744;
+  color: white;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  border-radius: 2px;
+}
+.kcb-top-right {
+  font-size: 10px;
+  color: #888888;
+  text-align: right;
+  line-height: 1.5;
+}
+.kcb-title {
+  padding: 0 20px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #191919;
+  margin-bottom: 20px;
+}
+.kcb-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 0 20px;
+}
+.kcb-cell {
+  height: 70px;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #191919;
+  background: white;
+}
+.kcb-cell.active {
+  border: 2px solid #FF1744;
+  color: #FF1744;
+}
+.kcb-cell small { display: block; font-size: 10px; font-weight: 500; color: #888; margin-top: 2px; text-align: center; }
+.kcb-footer {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 16px 20px;
+  font-size: 10px;
+  color: #888888;
+  border-top: 1px solid #EEEEEE;
+  background: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.kcb-footer .logo {
+  font-size: 14px;
+  font-weight: 900;
+  color: #191919;
+}
+
+/* 약관 동의 */
+.terms-all {
+  padding: 14px 0;
+  border-bottom: 1px solid #EEEEEE;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.terms-all .cbox {
+  width: 20px; height: 20px;
+  border: 1.5px solid #BCBCBC;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.terms-all .cbox.checked {
+  background: #DC2626;
+  border-color: #DC2626;
+  position: relative;
+}
+.terms-all .cbox.checked::after {
+  content: '';
+  position: absolute;
+  top: 4px; left: 6px;
+  width: 5px; height: 9px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.terms-all .lbl { font-size: 15px; font-weight: 700; color: #191919; }
+.terms-item {
+  padding: 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #555555;
+}
+.terms-item .box {
+  width: 16px; height: 16px;
+  border: 1.5px solid #D1D5DB;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.terms-item.essential .req { color: #DC2626; font-weight: 600; margin-left: 4px; }
+.terms-item .req-opt { color: #888; margin-left: 4px; }
+
+/* 입력 필드 */
+.field-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #191919;
+  margin-bottom: 6px;
+  margin-top: 14px;
+}
+.field-input {
+  width: 100%;
+  height: 44px;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  padding: 0 14px;
+  font-size: 14px;
+  color: #191919;
+  background: white;
+  font-family: inherit;
+}
+.field-input::placeholder { color: #BCBCBC; }
+.field-input.readonly { background: #F7F8FA; color: #555555; }
+
+/* 간편 비밀번호 */
+.pin-body {
+  padding: 32px 20px 20px;
+  text-align: center;
+  background: white;
+  height: calc(100% - 68px);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+.pin-body.with-header {
+  height: calc(100% - 116px);
+}
+.pin-body h2 { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
+.pin-body .lead { font-size: 13px; color: #555555; line-height: 1.6; margin-bottom: 28px; }
+.pin-hint { font-size: 11px; color: #888888; margin-bottom: 12px; }
+.pin-dots { display: flex; justify-content: center; gap: 14px; margin-bottom: 14px; }
+.pin-dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: #E5E7EB;
+}
+.pin-dot.filled { background: #DC2626; }
+.pin-error { font-size: 11px; color: #DC2626; font-weight: 600; min-height: 16px; margin-bottom: 14px; }
+.pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin-top: auto;
+  max-width: 240px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+}
+.pin-key {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: #191919;
+  font-weight: 500;
+  cursor: pointer;
+}
+.pin-key.small { font-size: 11px; color: #555555; }
+
+/* 결과/완료 페이지 */
+.result-body {
+  padding: 56px 20px 20px;
+  text-align: center;
+  height: calc(100% - 68px);
+  background: white;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+.result-icon {
+  width: 56px; height: 56px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background: #D1FAE5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.result-icon svg { width: 28px; height: 28px; stroke: #10B981; stroke-width: 2.4; fill: none; }
+.result-icon.warn { background: #FEE2E2; }
+.result-icon.warn svg { stroke: #DC2626; }
+
+.result-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #191919;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+.result-desc {
+  background: #F7F8FA;
+  padding: 14px 16px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: #555555;
+  line-height: 1.7;
+  text-align: left;
+  margin-bottom: 24px;
+}
+.result-desc b { color: #DC2626; font-weight: 700; }
+.result-btn-area {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+/* KYC 정보 영역 */
+.info-list {
+  background: #F7F8FA;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.info-list .row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 13px;
+}
+.info-list .row .k { color: #888888; }
+.info-list .row .v { color: #191919; font-weight: 600; }
+
+.select-field {
+  width: 100%;
+  height: 44px;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  padding: 0 14px;
+  font-size: 13px;
+  color: #191919;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1 L6 6 L11 1' stroke='%23888' stroke-width='1.8' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center;
+  appearance: none;
+  font-family: inherit;
+}
+
+/* 신분증 탭 */
+.id-tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 16px;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  padding: 3px;
+  background: #F7F8FA;
+}
+.id-tab {
+  flex: 1;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: #888888;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.id-tab.active {
+  background: white;
+  color: #DC2626;
+  font-weight: 700;
+  border: 1px solid #DC2626;
+}
+.id-preview {
+  border: 1px solid #E5E7EB;
+  border-radius: 10px;
+  padding: 14px;
+  background: #FBFBFB;
+  margin-bottom: 16px;
+}
+.id-preview .tt { font-size: 11px; font-weight: 700; color: #191919; margin-bottom: 8px; }
+.id-preview .row-preview {
+  display: flex;
+  gap: 10px;
+}
+.id-preview .info-fields {
+  flex: 1;
+  font-size: 10px;
+  color: #555555;
+  line-height: 1.7;
+}
+.id-preview .info-fields .num { color: #DC2626; font-weight: 700; margin-right: 4px; font-size: 9px; }
+.id-preview .photo {
+  width: 48px; height: 60px;
+  background: #E5E7EB;
+  border-radius: 4px;
+}
+
+/* ===== 충전 관련 ===== */
+.charge-section {
+  padding: 12px 20px 80px;
+  background: white;
+  height: calc(100% - 68px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.charge-section::-webkit-scrollbar { display: none; }
+.charge-section { scrollbar-width: none; }
+.charge-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0 12px;
+  border-bottom: 1px solid #F5F5F5;
+  margin-bottom: 16px;
+}
+.charge-header .t { font-size: 16px; font-weight: 700; color: #191919; }
+.charge-header .right { display: flex; gap: 10px; }
+.charge-header .right svg { width: 18px; height: 18px; color: #191919; }
+
+.radio-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid #F5F5F5;
+  cursor: pointer;
+  font-size: 14px;
+  color: #191919;
+}
+.radio-item .rbtn {
+  width: 18px; height: 18px;
+  border: 2px solid #BCBCBC;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.radio-item.active .rbtn {
+  border-color: #DC2626;
+  position: relative;
+}
+.radio-item.active .rbtn::after {
+  content: '';
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 8px; height: 8px;
+  background: #DC2626;
+  border-radius: 50%;
+}
+.radio-item.active { color: #DC2626; font-weight: 700; }
+
+.section-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #191919;
+  margin-top: 20px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.section-label .badge-bonus {
+  font-size: 10px;
+  background: #EEF6FF;
+  color: #3182F6;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.amount-input {
+  width: 100%;
+  border: none;
+  border-bottom: 2px solid #DC2626;
+  font-size: 20px;
+  font-weight: 700;
+  color: #191919;
+  padding: 8px 0;
+  font-family: inherit;
+}
+.amount-input::placeholder { color: #BCBCBC; font-weight: 500; }
+.amount-balance-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-top: 10px;
+  color: #555555;
+}
+.amount-balance-row .bal { color: #191919; font-weight: 600; }
+
+.amount-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.amt-btn {
+  height: 36px;
+  border: 1px solid #E5E7EB;
+  background: white;
+  font-size: 12px;
+  font-weight: 600;
+  color: #191919;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.amt-btn.selected {
+  background: #FEECEC;
+  color: #DC2626;
+  border-color: #DC2626;
+}
+
+.bonus-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 12px 0;
+  color: #555555;
+}
+.bonus-row .amt { color: #3182F6; font-weight: 700; }
+
+.notice-box {
+  margin-top: 18px;
+  padding: 12px 14px;
+  background: #F7F8FA;
+  border-radius: 10px;
+  font-size: 11px;
+  color: #888888;
+  line-height: 1.65;
+}
+.notice-box ul { list-style: none; padding: 0; }
+.notice-box li { padding-left: 8px; position: relative; }
+.notice-box li::before { content: '·'; position: absolute; left: 0; }
+
+.fixed-cta {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 12px 16px 20px;
+  background: white;
+  border-top: 1px solid #F5F5F5;
+}
+
+/* 가상계좌 카드 */
+.va-card {
+  background: #F7F8FA;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-top: 12px;
+}
+.va-bank { font-size: 10px; color: #555555; margin-bottom: 4px; }
+.va-number {
+  font-size: 17px;
+  font-weight: 800;
+  color: #191919;
+  letter-spacing: 0.02em;
+  margin-bottom: 10px;
+}
+.va-copy-btn {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  font-size: 11px;
+  color: #888888;
+  padding: 4px 10px;
+  border: 1px solid #E5E7EB;
+  border-radius: 6px;
+  background: white;
+}
+
+/* 등록 카드 박스 */
+.registered-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  background: white;
+  border-bottom: 1px solid #F5F5F5;
+  font-size: 14px;
+}
+.registered-card .ccname { font-weight: 700; color: #191919; }
+.registered-card .del-btn {
+  font-size: 12px;
+  color: #888888;
+  border: 1px solid #E5E7EB;
+  background: white;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+/* 결제 완료 등 카드 */
+.summary-card {
+  background: #F7F8FA;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+.summary-card .row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 13px;
+}
+.summary-card .row .k { color: #888888; }
+.summary-card .row .v { color: #191919; font-weight: 700; }
+.summary-card .row .v.hl { color: #3182F6; }
+
+/* ===== 장바구니 / 주문서 (App) ===== */
+.cart-body { padding: 0 0 80px; }
+.cart-tabs {
+  display: flex;
+  padding: 10px 16px 0;
+  gap: 20px;
+  border-bottom: 1px solid #F5F5F5;
+}
+.cart-tab {
+  padding: 12px 0;
+  font-size: 13px;
+  color: #BCBCBC;
+  font-weight: 500;
+  position: relative;
+}
+.cart-tab.active {
+  color: #191919;
+  font-weight: 700;
+}
+.cart-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 2px;
+  background: #191919;
+}
+.cart-item {
+  padding: 14px 16px;
+  display: flex;
+  gap: 10px;
+  border-bottom: 1px solid #F5F5F5;
+}
+.cart-cbox {
+  width: 16px; height: 16px;
+  border: 1.5px solid #D1D5DB;
+  border-radius: 3px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.cart-cbox.checked {
+  background: #191919;
+  border-color: #191919;
+  position: relative;
+}
+.cart-cbox.checked::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 4px;
+  width: 3px; height: 7px;
+  border: solid white;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.cart-thumb {
+  width: 58px; height: 58px;
+  background: #F5F5F5;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.cart-detail { flex: 1; font-size: 11px; }
+.cart-detail .brand { color: #888888; margin-bottom: 2px; }
+.cart-detail .name { color: #191919; font-weight: 500; margin-bottom: 4px; line-height: 1.4; }
+.cart-detail .price-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+.cart-detail .origin { text-decoration: line-through; color: #BCBCBC; }
+.cart-detail .off { color: #FF5050; font-weight: 700; }
+.cart-detail .final { color: #191919; font-weight: 700; }
+
+.cart-totals {
+  margin: 12px 16px;
+  padding: 16px;
+  background: white;
+  border-top: 1px solid #F5F5F5;
+}
+.cart-totals .row {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  font-size: 12px;
+  color: #555555;
+}
+.cart-totals .row.final {
+  padding-top: 12px;
+  border-top: 1px solid #F5F5F5;
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #191919;
+}
+.cart-totals .row.final .v { font-size: 16px; color: #3182F6; font-weight: 800; }
+.cart-totals .row .disc { color: #FF5050; font-weight: 700; }
+
+/* 주문서 어바웃피싱 머니 블록 */
+.order-money-block {
+  margin: 16px;
+  border: 2px solid #191919;
+  border-radius: 12px;
+  padding: 14px;
+}
+.order-money-block .hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.order-money-block .hd .t {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.order-money-block .hd .t .m-ico {
+  width: 18px; height: 18px;
+  background: #FFB800;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  color: white;
+}
+.order-money-block .hd .tag {
+  font-size: 10px;
+  padding: 3px 7px;
+  background: #3182F6;
+  color: white;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.order-money-block .line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 4px 0;
+  color: #555555;
+}
+.order-money-block .line.hl .v { color: #191919; font-weight: 700; }
+.order-money-block .line .v.blue { color: #3182F6; font-weight: 700; }
+.order-money-block .bt {
+  margin-top: 12px;
+  width: 100%;
+  height: 40px;
+  background: #3182F6;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  border: none;
+  border-radius: 8px;
+}
+
+/* 결제 완료 (어바웃피싱) */
+.order-complete {
+  padding: 36px 20px 24px;
+  text-align: center;
+  height: calc(100% - 92px);
+  background: white;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.order-complete::-webkit-scrollbar { display: none; }
+.order-complete { scrollbar-width: none; }
+.order-complete .ico {
+  width: 64px; height: 64px;
+  margin: 0 auto 18px;
+  background: #E8F1FE;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.order-complete .ico svg { width: 32px; height: 32px; stroke: #3182F6; stroke-width: 2.4; fill: none; }
+.order-complete h2 {
+  font-size: 18px;
+  font-weight: 800;
+  color: #191919;
+  margin-bottom: 6px;
+}
+.order-complete p.s { font-size: 12px; color: #888888; margin-bottom: 20px; }
+.order-complete .receipt {
+  background: #F7F8FA;
+  border-radius: 12px;
+  padding: 16px;
+  text-align: left;
+}
+.order-complete .receipt .r {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 12px;
+}
+.order-complete .receipt .r .k { color: #888888; }
+.order-complete .receipt .r .v { color: #191919; font-weight: 600; }
+.order-complete .receipt .r.final .v { color: #3182F6; font-weight: 800; }
+.order-complete .m-bonus {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: #FFF8E7;
+  border: 1px solid #FDE68A;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #92400E;
+  font-weight: 600;
+}
+.order-complete .m-bonus .m-ico {
+  width: 20px; height: 20px;
+  background: #FFB800;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: white;
+}
+
+/* 회원가입 완료 페이지 */
+.signup-complete-body {
+  padding: 44px 20px 20px;
+  background: white;
+  height: calc(100% - 68px);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+/* 플로우 오버뷰 */
+.flow-overview {
+  background: white;
+  border-radius: 20px;
+  padding: 32px;
+  border: 1px solid #EAECEF;
+  box-shadow: 0 1px 2px rgba(16,24,40,0.04), 0 8px 24px rgba(16,24,40,0.04);
+  margin-bottom: 56px;
+}
+.flow-overview h3 {
+  font-size: 18px;
+  font-weight: 800;
+  color: #191919;
+  margin-bottom: 24px;
+  letter-spacing: -0.03em;
+}
+.flow-diagram {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  padding-bottom: 4px;
+  flex-wrap: nowrap;
+}
+.flow-step-block {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 12px 12px;
+  background: linear-gradient(180deg, #F9FAFC 0%, #F3F5F8 100%);
+  border-radius: 10px;
+  border-left: 3px solid #3182F6;
+  box-shadow: 0 1px 2px rgba(16,24,40,0.03);
+}
+.flow-step-block.welcome { border-left-color: #DC2626; background: linear-gradient(180deg, #FFF9F9 0%, #FDEEEE 100%); }
+.flow-step-block.mix { border-left-color: #6333E0; background: linear-gradient(180deg, #F9F5FF 0%, #F1EAFF 100%); }
+.flow-step-block .lbl {
+  font-size: 9px;
+  font-weight: 700;
+  color: #888888;
+  margin-bottom: 4px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flow-step-block .ttl {
+  font-size: 12px;
+  font-weight: 700;
+  color: #191919;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.flow-arrow {
+  flex: 0 0 auto;
+  padding: 0 4px;
+  color: #9CA3AF;
+  font-size: 14px;
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 가입 안내 팝업 */
+.popup-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 10;
+}
+.popup-card {
+  width: 100%;
+  background: white;
+  border-radius: 14px;
+  padding: 22px 20px 16px;
+  text-align: center;
+}
+.popup-card h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #191919;
+  margin-bottom: 14px;
+}
+.popup-card ul {
+  list-style: none;
+  padding: 0;
+  text-align: left;
+  font-size: 11px;
+  color: #555555;
+  line-height: 1.7;
+  margin-bottom: 20px;
+}
+.popup-card ul li { padding-left: 10px; position: relative; }
+.popup-card ul li::before { content: '·'; position: absolute; left: 0; }
+.popup-btns { display: flex; gap: 8px; }
+.popup-btn {
+  flex: 1;
+  height: 42px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+}
+.popup-btn.secondary { background: #F5F5F5; color: #555555; }
+.popup-btn.primary { background: #DC2626; color: white; }
+
+/* 홈 스크린 (요약형) */
+.home-condensed {
+  background: white;
+  padding-bottom: 80px;
+}
+
+/* utility */
+.mb16 { margin-bottom: 16px; }
+.mt8 { margin-top: 8px; }
+.flex { display: flex; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+
+/* 모바일 반응형 */
+@media (max-width: 900px) {
+  .screen-row {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .phone-wrap { margin: 0 auto; }
+  .flow-diagram { flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- 상단 타이틀 -->
+<div class="doc-header">
+  <span class="eyebrow">WELCOMEPAYMENTS × ABOUTFISHING</span>
+  <h1>어바웃피싱 머니 — 전체 플로우 프로토타입</h1>
+  <p class="sub">
+    어바웃피싱 내 선불전자지급수단(웰컴머니 화이트라벨링) 서비스의 핵심 유저 플로우입니다.
+    머니 가입(KCB 본인인증 → 약관 → 기본정보 → 간편비밀번호) → 고객확인제도(KYC) 등록 → 카드 간편충전(+ 5% 보너스머니 적립) → 쇼핑몰 머니 단일결제 까지,
+    어바웃피싱 네이티브 화면과 웰컴페이 웹뷰가 어떻게 연결되는지 화면별 설명과 함께 정리했습니다.
+  </p>
+  <div class="meta">
+    <span><b>Version</b> · v2.4 (기획서 기준)</span>
+    <span><b>Ver. Date</b> · 2025.12.08</span>
+    <span><b>선불플랫폼 전체 오픈</b> · 2025.12.01</span>
+  </div>
+</div>
+
+<!-- 플로우 오버뷰 -->
+<div class="flow-overview">
+  <h3>전체 플로우 한눈에 보기</h3>
+  <div class="flow-diagram">
+    <div class="flow-step-block"><div class="lbl">ABOUTFISHING</div><div class="ttl">머니가입 진입</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step-block welcome"><div class="lbl">WELCOMEPAY WEBVIEW</div><div class="ttl">KCB 본인인증</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step-block welcome"><div class="lbl">WELCOMEPAY WEBVIEW</div><div class="ttl">약관/기본정보/PIN</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step-block welcome"><div class="lbl">WELCOMEPAY WEBVIEW</div><div class="ttl">고객확인제도 (KYC)</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step-block mix"><div class="lbl">ABOUTFISHING</div><div class="ttl">머니 충전 진입</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step-block welcome"><div class="lbl">WELCOMEPAY WEBVIEW</div><div class="ttl">카드등록 + 충전</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step-block mix"><div class="lbl">ABOUTFISHING</div><div class="ttl">5% 보너스머니 적립</div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step-block"><div class="lbl">ABOUTFISHING</div><div class="ttl">쇼핑 결제 (머니 단일결제)</div></div>
+  </div>
+</div>
+
+<!-- ==================== SECTION 1: 머니 가입 ==================== -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-num">1</div>
+    <h2>머니 가입 + 본인인증</h2>
+    <span class="tag tag-mix">어바웃피싱 + 웰컴페이 웹뷰</span>
+  </div>
+  <p class="section-desc">
+    어바웃피싱 회원은 마이페이지에서 "머니가입" 버튼을 눌러 웰컴페이 웹뷰(welcomepayplatform.com)로 진입합니다.
+    KCB 본인인증 → 약관 동의 → 기본정보 확인 → 간편비밀번호(6자리) 설정까지 완료해야 선불회원 월렛이 생성됩니다. 세션 만료시간 30분.
+  </p>
+
+  <!-- ===== 1-1 마이페이지 머니가입 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar">
+          <span>9:41</span>
+          <div class="statusbar-right">
+            <svg width="16" height="10" viewBox="0 0 16 10"><rect x="1" y="5" width="2" height="4" fill="#191919"/><rect x="5" y="3" width="2" height="6" fill="#191919"/><rect x="9" y="1" width="2" height="8" fill="#191919"/><rect x="13" y="0" width="2" height="9" fill="#BCBCBC"/></svg>
+            <span>5G</span>
+            <svg width="22" height="10" viewBox="0 0 22 10"><rect x="0.5" y="0.5" width="18" height="9" rx="2" stroke="#191919" fill="none"/><rect x="2" y="2" width="15" height="6" fill="#191919" rx="1"/><rect x="19" y="3" width="1.5" height="4" fill="#191919"/></svg>
+          </div>
+        </div>
+        <div class="af-header">
+          <svg class="af-back" viewBox="0 0 20 20"><polyline points="12 4 6 10 12 16"/></svg>
+          <div class="icons">
+            <svg viewBox="0 0 24 24" fill="none"><path d="m21.44 2.56-9.19 9.19m9.19-9.19-6.31 18.88-3.44-7.44-7.44-3.44 17.19-8z" stroke-width="1.8"/></svg>
+            <svg viewBox="0 0 24 24" fill="none"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke-width="1.8"/></svg>
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke-width="1.8"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke-width="1.8"/></svg>
+          </div>
+        </div>
+        <div class="af-profile-card">
+          <div>
+            <div class="af-avatar"></div>
+          </div>
+          <div class="af-profile-info">
+            <h3>홍길동</h3>
+            <p>안녕하세요. 어바웃피싱 회원입니다.<br/>늘 다양하고 새로운 소식을 전해드리겠습니다.</p>
+            <div class="ig">instagram.com/aboutfishing_official/</div>
+          </div>
+        </div>
+        <div class="af-money-join">
+          <div class="left">
+            <div class="m-ico">M</div>
+            <div>
+              <div class="ttl">어바웃피싱 머니 <span class="mark">NEW</span></div>
+              <div class="txt">지금 가입하고 보너스머니 받으세요!</div>
+            </div>
+          </div>
+          <button class="join-btn">머니가입</button>
+        </div>
+        <div style="padding: 14px 16px; border-top: 8px solid #F5F6F8; border-bottom: 1px solid #F5F5F5;">
+          <div style="font-size:13px; color:#191919; font-weight:700; margin-bottom:6px;">관심낚시 설정</div>
+          <div style="font-size:11px; color:#888;">내 맞춤 정보를 받아보세요</div>
+        </div>
+        <div style="padding: 12px 16px; display:flex; gap:18px; font-size: 13px;">
+          <span style="color:#191919; font-weight:700; border-bottom: 2px solid #191919; padding-bottom:8px;">커뮤니티</span>
+          <span style="color:#BCBCBC;">중고장터</span>
+          <span style="color:#BCBCBC;">쇼핑</span>
+        </div>
+        <div class="af-tabbar">
+          <div class="tab"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M3 12 7 8l5 4 5-4 4 4"/><path d="M3 12v7h18v-7"/></svg><span>홈</span></div>
+          <div class="tab"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M5 12h14M12 5v14"/></svg><span>커뮤니티</span></div>
+          <div class="tab"><svg viewBox="0 0 24 24" stroke="currentColor"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4"/></svg><span>예약</span></div>
+          <div class="tab"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 21V11"/></svg><span>중고장터</span></div>
+          <div class="tab active"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V5a3 3 0 0 1 6 0v3"/></svg><span>쇼핑</span></div>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>01. 마이페이지</b><span class="phone-tag pt-app">APP</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 01</span><span class="t">어바웃피싱 · 마이페이지</span></div>
+      <h3 class="desc-title">머니가입 진입점</h3>
+      <p class="desc-sub">
+        프로필 하단 "어바웃피싱 머니" 가입 카드의 <b>[머니가입]</b> 버튼을 탭하면 웰컴페이 웹뷰로 이동합니다. 가입 즉시 보너스머니(웰컴포인트)가 지급되는 1회성 혜택이 연결되어 있습니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip policy">미가입 상태</span>
+        <span class="chip">AML01 · 정상(회원상태01)</span>
+        <span class="chip action">웰컴페이 웹뷰 진입</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>진입 조건 & 노출 규칙</h4>
+        <ul>
+          <li>어바웃피싱 회원가입은 <b>완료</b>, 웰컴페이 회원가입은 <b>미완료</b>인 사용자에게만 노출</li>
+          <li>가입 유도 문구: <b>"가입 즉시 머니 이용 가능 합니다"</b> (+ 결제 시 페이백 뱃지)</li>
+          <li>탭 시 웹뷰 세션 시작, <b>세션 만료 30분</b> (시간 지나도 유지는 됨)</li>
+        </ul>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>이어지는 액션</h4>
+        <ul>
+          <li>버튼 → <b>welcomepayplatform.com</b> 웹뷰 오픈</li>
+          <li>어바웃피싱 회원정보 API 로 사전 정보 전달 (휴대폰번호 비교용)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 1-2 KCB 본인인증 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:42</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="welcome-body no-header" style="padding: 0; position: relative;">
+          <div class="kcb-header">
+            <div class="kcb-pass">PASS</div>
+            <div class="kcb-top-right">인증을 넘어<br/>일상으로 PASS</div>
+          </div>
+          <div class="kcb-title">이용중인 통신사를<br/>선택해 주세요</div>
+          <div class="kcb-grid">
+            <div class="kcb-cell">SKT</div>
+            <div class="kcb-cell">KT</div>
+            <div class="kcb-cell active">LG U+</div>
+            <div class="kcb-cell"><span>SKT<small>알뜰폰</small></span></div>
+            <div class="kcb-cell"><span>KT<small>알뜰폰</small></span></div>
+            <div class="kcb-cell"><span>LG U+<small>알뜰폰</small></span></div>
+          </div>
+          <div style="text-align:center; padding: 16px 20px; font-size:11px; color:#888;">ⓘ 알뜰폰 사업자 확인</div>
+          <div class="kcb-footer">
+            <div style="font-size:10px;">이용약관 · 개인정보처리방침 API 도입문의<br/>VeriSign 256-bit SSL 암호화 적용</div>
+            <div class="logo">KCB</div>
+          </div>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>02. KCB 본인인증</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 02</span><span class="t">웰컴페이 웹뷰 · KCB (본인인증)</span></div>
+      <h3 class="desc-title">통신사 선택 → PASS 인증</h3>
+      <p class="desc-sub">
+        KCB 본인인증을 위한 필수정보 입력 UI. 어바웃피싱 회원정보의 <b>휴대폰번호</b>와 본인인증 결과 휴대폰번호가 <b>일치</b>해야만 회원가입이 진행됩니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip api">KCB 본인인증</span>
+        <span class="chip">회원정보 일치여부 검증</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>검증 규칙</h4>
+        <ul>
+          <li>어바웃피싱 휴대폰번호 = 본인인증 휴대폰번호 → <b class="hl-blue">통과</b>, 회원가입 약관 UI로 이동</li>
+          <li>불일치 → <b class="hl">회원가입 실패</b> UI 출력 (모든 인증실패 포함)</li>
+          <li>전금법상 금융거래 시 KCB 인증은 <b>의무</b></li>
+        </ul>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>실패 분기 · ACTION 가이드</h4>
+        <ul>
+          <li><b>REDIRECT_HOME</b> · 확인 버튼 클릭 시 어바웃피싱 홈으로</li>
+          <li><b>RETRY</b> · 재시도 UX 제공 (네트워크/시스템 오류 페이지)</li>
+          <li>페이지 종료 후 재접속 안내</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 1-3 약관 동의 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:43</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="welcome-header">
+          <svg class="back" viewBox="0 0 22 22" fill="none" stroke="#191919" stroke-width="2"><polyline points="13 5 7 11 13 17"/></svg>
+          <div class="wh-title">어바웃피싱 머니 회원가입</div>
+        </div>
+        <div class="welcome-body">
+          <h2 style="margin-bottom: 20px;">선불충전금 보호를 위해 <span style="color:#DC2626;">선불충전금 발행 및 관리 목적으로 웰컴페이 회원가입이 필요합니다.</span></h2>
+          <div class="terms-all">
+            <div class="cbox checked"></div>
+            <div class="lbl">전체동의</div>
+          </div>
+          <div class="terms-item essential"><div class="box"></div>전자금융거래이용약관 <span class="req">(필수)</span></div>
+          <div class="terms-item essential"><div class="box"></div>서비스이용약관 <span class="req">(필수)</span></div>
+          <div class="terms-item essential"><div class="box"></div>회원가입에 따른 개인정보 수집이용 동의서 <span class="req">(필수)</span></div>
+          <div class="terms-item essential"><div class="box"></div>개인정보처리방침 <span class="req">(필수)</span></div>
+          <div class="terms-item"><div class="box"></div>마케팅 정보 수신 동의 <span class="req-opt">(선택)</span></div>
+          <div style="height: 60px;"></div>
+        </div>
+        <div class="fixed-cta">
+          <button class="btn-welcome">다음</button>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>03. 약관 동의</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 03</span><span class="t">웰컴페이 웹뷰 · 회원가입 약관</span></div>
+      <h3 class="desc-title">필수 약관 4종 + 선택 동의</h3>
+      <p class="desc-sub">
+        KCB 본인인증 성공 후 노출. 전자금융거래이용약관, 서비스이용약관, 개인정보 수집이용 동의, 개인정보처리방침 <b>4종은 필수</b>이며, 마케팅 정보 수신은 선택입니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip">필수 4종 + 선택 1종</span>
+        <span class="chip policy">전자금융거래법</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>버튼 상태</h4>
+        <ul>
+          <li>필수 4종 미동의 → <b>[다음]</b> 비활성 (회색)</li>
+          <li>필수 4종 모두 동의 → <b>[다음]</b> 활성 (<span class="hl">빨간색 CTA</span>)</li>
+          <li>클릭 시 회원가입 기본정보 입력 페이지로 이동</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 1-4 기본정보 입력 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:44</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="welcome-header">
+          <svg class="back" viewBox="0 0 22 22" fill="none" stroke="#191919" stroke-width="2"><polyline points="13 5 7 11 13 17"/></svg>
+          <div class="wh-title">어바웃피싱 머니 회원가입</div>
+        </div>
+        <div class="welcome-body">
+          <h2 style="margin-bottom: 24px;">선불충전금 보호를 위해 <span style="color:#DC2626;">선불충전금 발행 및 관리 목적으로 웰컴페이 회원가입이 필요합니다.</span></h2>
+          <div class="field-label">이름</div>
+          <input class="field-input readonly" value="홍길동" readonly>
+          <div class="field-label">생년월일</div>
+          <input class="field-input readonly" value="1999.00.00" readonly>
+          <div class="field-label">휴대폰번호</div>
+          <input class="field-input readonly" value="010-0000-0000" readonly>
+          <div class="field-label">이메일 주소</div>
+          <input class="field-input" placeholder="이메일 주소(정확하게 입력해주세요)">
+          <div style="font-size: 11px; color: #888; margin-top: 8px; line-height: 1.6;">
+            * 이메일은 어바웃피싱 프로필편집에 자동 연동됩니다. 정보 오기입으로 인한 불이익은 책임지지 않습니다.
+          </div>
+          <div style="height: 80px;"></div>
+        </div>
+        <div class="fixed-cta" style="display:flex; gap: 8px;">
+          <button class="btn-welcome outline" style="flex: 0 0 90px;">이전으로</button>
+          <button class="btn-welcome" style="flex:1;">회원가입</button>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>04. 기본정보 입력</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 04</span><span class="t">웰컴페이 웹뷰 · 회원정보 입력</span></div>
+      <h3 class="desc-title">KCB 정보 자동 입력 + 이메일만 수기</h3>
+      <p class="desc-sub">
+        본인인증 정보가 자동 노출됩니다. <b>이름 / 생년월일 / 휴대폰번호는 수정 불가</b>, 이메일만 직접 입력 또는 수정 가능합니다.
+        이메일 있는 회원은 자동 입력되며, 직접 입력 시 API를 통해 <b>어바웃피싱 프로필편집에 연동</b>됩니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip api">회원정보 API</span>
+        <span class="chip">3개 필드 Read-only</span>
+        <span class="chip action">회원가입 안내 팝업</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>주요 동작</h4>
+        <ul>
+          <li><b>[이전으로]</b> · 약관 UI로 이동</li>
+          <li><b>[회원가입]</b> · <b>회원가입 안내 팝업</b> 노출 (다시 확인하기 / 확인)</li>
+          <li>확인 → <b>간편비밀번호 설정</b>으로 이동 / 실패 → 회원가입 실패 UI</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 1-5 회원가입 안내 팝업 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:44</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="welcome-header">
+          <svg class="back" viewBox="0 0 22 22" fill="none" stroke="#191919" stroke-width="2"><polyline points="13 5 7 11 13 17"/></svg>
+          <div class="wh-title">어바웃피싱 머니 회원가입</div>
+        </div>
+        <div class="welcome-body" style="filter: blur(2px); opacity: 0.7;">
+          <h2 style="margin-bottom: 24px;">선불충전금 보호를 위해 <span style="color:#DC2626;">선불충전금 발행 및 관리 목적으로 웰컴페이 회원가입이 필요합니다.</span></h2>
+          <div class="field-label">이름</div>
+          <input class="field-input readonly" value="홍길동" readonly>
+        </div>
+        <div class="popup-overlay">
+          <div class="popup-card" style="max-width: 260px;">
+            <h3>회원가입 안내</h3>
+            <ul>
+              <li>정보를 정확하게 입력하셨는지 확인해 주세요.</li>
+              <li>회원정보 수정은 프로필편집에서 수정 가능합니다.</li>
+              <li>해당 정보로 거래내역 등 중요한 알림이 발송됩니다.</li>
+              <li>정보 오기입으로 인한 불이익은 책임지지 않습니다.</li>
+            </ul>
+            <div class="popup-btns">
+              <button class="popup-btn secondary">다시 확인하기</button>
+              <button class="popup-btn primary">확인</button>
+            </div>
+          </div>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>05. 회원가입 안내 팝업</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 05</span><span class="t">웰컴페이 웹뷰 · 안내 팝업</span></div>
+      <h3 class="desc-title">정보 재확인 안내 팝업</h3>
+      <p class="desc-sub">
+        회원가입 버튼 클릭 직후 노출. 정보 재확인을 유도하고, 회원정보 수정이 <b>프로필편집에서만 가능</b>하다는 유의사항을 강조합니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip">재확인 유도</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>버튼 동작</h4>
+        <ul>
+          <li><b>[다시 확인하기]</b> · 팝업 닫고 입력된 페이지 유지</li>
+          <li><b>[확인]</b> · 회원가입 성공 시 <span class="hl-blue">간편비밀번호 입력 페이지</span>로 이동, 실패 시 실패 UI</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 1-6 간편 비밀번호 설정 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:45</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="welcome-header">
+          <svg class="back" viewBox="0 0 22 22" fill="none" stroke="#191919" stroke-width="2"><polyline points="13 5 7 11 13 17"/></svg>
+        </div>
+        <div class="pin-body with-header">
+          <h2>간편 비밀번호 설정</h2>
+          <p class="lead">충전 및 온라인 결제 시 사용됩니다.<br/>사용하실 간편비밀번호를 입력해주세요.</p>
+          <div class="pin-hint">6자리를 설정해 주세요</div>
+          <div class="pin-dots">
+            <div class="pin-dot filled"></div>
+            <div class="pin-dot filled"></div>
+            <div class="pin-dot filled"></div>
+            <div class="pin-dot"></div>
+            <div class="pin-dot"></div>
+            <div class="pin-dot"></div>
+          </div>
+          <div class="pin-error"></div>
+          <div class="pin-keypad">
+            <div class="pin-key">1</div><div class="pin-key">2</div><div class="pin-key">3</div>
+            <div class="pin-key">4</div><div class="pin-key">5</div><div class="pin-key">6</div>
+            <div class="pin-key">7</div><div class="pin-key">8</div><div class="pin-key">9</div>
+            <div class="pin-key small">전체삭제</div><div class="pin-key">0</div><div class="pin-key">⌫</div>
+          </div>
+          <div style="margin-top: 12px;">
+            <button class="btn-welcome disabled">다음</button>
+          </div>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>06. 간편 비밀번호 설정</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 06</span><span class="t">웰컴페이 웹뷰 · 간편비밀번호</span></div>
+      <h3 class="desc-title">6자리 PIN 설정 + 재확인</h3>
+      <p class="desc-sub">
+        충전 및 결제 시마다 사용되는 간편비밀번호를 설정합니다. <b>PIN 설정 → 재입력 → 일치 확인</b>이 완료되어야 최종 회원가입이 완료됩니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip">6자리 숫자</span>
+        <span class="chip">키패드 랜덤 배열</span>
+        <span class="chip policy">연속/반복 3자리↑ 불가</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>입력 정책</h4>
+        <ul>
+          <li>숫자 <b>6자리만</b> 입력 가능</li>
+          <li><b>3자리 이상으로 연속되거나 반복</b>되는 숫자 불가 (예: 111, 123)</li>
+          <li>숫자 키패드는 매 입력 시 <b>랜덤 배열</b> (보안)</li>
+        </ul>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>재확인 분기</h4>
+        <ul>
+          <li>비밀번호 불일치 → 입력 초기화 + <span class="hl">"비밀번호가 일치하지 않습니다"</span> 문구</li>
+          <li>비밀번호 일치 → <b>회원가입 완료 페이지</b>로 이동</li>
+          <li>5회 이상 오류 → 본인인증(KCB) 재진행 경로 제공</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 1-7 회원가입 완료 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:46</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="signup-complete-body">
+          <div class="result-icon"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <h2 style="font-size:18px; font-weight:800; margin-bottom:10px;">어바웃피싱 머니 회원가입 완료</h2>
+          <p style="font-size:13px; color:#555; line-height:1.65; margin-bottom:24px;">어바웃피싱 머니 회원가입 및 간편<br/>비밀번호 등록이 완료되었습니다.</p>
+          <div class="result-desc">
+            '특정금융거래 정보의 보고 및 이용 등에 관한 법률'에 따라 고객확인제도 등록이 필요합니다.<br/><br/>
+            <b>고객확인제도 등록 완료 시점부터 금융거래가 가능</b>합니다.
+          </div>
+          <div class="result-btn-area">
+            <button class="btn-welcome">고객확인제도 등록</button>
+          </div>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>07. 회원가입 완료</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 07</span><span class="t">웰컴페이 웹뷰 · 회원가입 완료</span></div>
+      <h3 class="desc-title">웰컴 월렛 생성 + KYC 유도</h3>
+      <p class="desc-sub">
+        회원가입 성공 UI. 이 시점에 <b>선불회원 월렛</b>이 생성되지만, 실제 금융거래(충전·결제·환불)는 <b>고객확인제도(KYC)</b> 등록 완료 이후부터 가능합니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip action">ACTION: SHOW_ALERT</span>
+        <span class="chip policy">선불회원 월렛 생성</span>
+        <span class="chip">KYC 필수</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>분기 처리</h4>
+        <ul>
+          <li><b>[고객확인제도 등록]</b> 클릭 → KYC 등록 페이지로 이동 (다음 단계)</li>
+          <li>창 닫을 경우 → 다음 금융거래 시도 시 KYC 등록 플로우 재진입</li>
+          <li>이미 가입된 회원인 경우 → <b>ACTION: REDIRECT_HOME</b> + "이미 등록된 회원입니다" 안내</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 1-8 KYC 등록 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:47</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="welcome-body no-header" style="padding: 20px 20px 88px;">
+          <h2 style="text-align:center; font-size:16px; margin-bottom: 8px;">고객확인제도 등록을 위해<br/>고객님의 정보를 확인해 주세요.</h2>
+          <div style="text-align:center; font-size:11px; color:#3182F6; margin-bottom: 16px; text-decoration: underline;">ⓘ 고객확인제도란?</div>
+          <div class="info-list">
+            <div class="row"><span class="k">이름</span><span class="v">홍길동</span></div>
+            <div class="row"><span class="k">성별</span><span class="v">남</span></div>
+            <div class="row"><span class="k">생년월일</span><span class="v">2001-12-18</span></div>
+            <div class="row"><span class="k">연락처</span><span class="v">010-1234-5678</span></div>
+          </div>
+          <div class="field-label">영문이름</div>
+          <div style="display:flex; gap:8px;">
+            <input class="field-input" placeholder="영문을 입력하세요." style="flex:1;">
+            <button class="btn-welcome outline" style="width:70px; height:44px; font-size:12px;">영문변환</button>
+          </div>
+          <div class="field-label">주소</div>
+          <div style="display:flex; gap:8px;">
+            <input class="field-input" placeholder="우편번호" style="flex:1;">
+            <button class="btn-welcome outline" style="width:80px; height:44px; font-size:12px;">주소검색</button>
+          </div>
+          <input class="field-input mt8" placeholder="기본주소" style="margin-top:8px;">
+          <input class="field-input mt8" placeholder="상세주소" style="margin-top:8px;">
+          <div class="field-label">국적</div>
+          <select class="select-field"><option>대한민국</option></select>
+          <div class="field-label">직업</div>
+          <select class="select-field"><option>직장인-기타</option></select>
+          <input class="field-input mt8" placeholder="직장명" style="margin-top:8px;">
+          <div class="field-label">자금의 원천</div>
+          <select class="select-field"><option>근로및연금소득</option></select>
+          <div style="height: 80px;"></div>
+        </div>
+        <div class="fixed-cta">
+          <button class="btn-welcome disabled">다음</button>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>08. KYC 등록 페이지</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 08</span><span class="t">웰컴페이 웹뷰 · 고객확인제도(KYC) 등록</span></div>
+      <h3 class="desc-title">법정 필수 추가정보 입력</h3>
+      <p class="desc-sub">
+        특정금융거래정보법에 따른 KYC 등록. <b>본인인증으로 자동 입력되는 정보</b>(이름/성별/생년월일/연락처)는 고정 노출되고, <b>영문이름, 주소, 국적, 직업, 자금의 원천, 거래의 목적</b>을 입력합니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip policy">특정금융거래정보법</span>
+        <span class="chip">선불회원 1년 주기 재이행</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>입력 항목</h4>
+        <ul>
+          <li>자동: 이름 / 성별 / 생년월일 / 연락처</li>
+          <li>수기: 영문이름, 주소(우편번호 검색), 국적, 직업, 자금의 원천, 거래의 목적</li>
+          <li>서명 동의 2종(계정 실소유 + 정보 사실 여부 책임)</li>
+        </ul>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>유효성 검증 문구</h4>
+        <ul>
+          <li>값 누락 시 해당 항목으로 앵커 이동 + "영문 이름을 확인해주세요." 등</li>
+          <li>필드 입력 후 리셋되면 "영문명을 입력해주세요." 노출</li>
+          <li>체크박스 3개 누락 시 "체크박스를 눌러주세요."</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 1-9 실물 신분증 확인 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:48</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="welcome-header">
+          <svg class="back" viewBox="0 0 22 22" fill="none" stroke="#191919" stroke-width="2"><polyline points="13 5 7 11 13 17"/></svg>
+          <div class="wh-title">실물 신분증 확인</div>
+        </div>
+        <div class="welcome-body">
+          <div style="text-align:center; font-size:12px; color:#555; margin-bottom: 16px; line-height: 1.6;">아래 <span style="color:#DC2626;">인증 중에서 하나를 선택하여</span><br/>본인인증을 진행해 주세요.</div>
+          <div class="id-tabs">
+            <div class="id-tab active">주민등록증</div>
+            <div class="id-tab">운전면허증</div>
+            <div class="id-tab">외국인등록증</div>
+            <div class="id-tab">여권</div>
+          </div>
+          <div style="padding: 10px 14px; background: #F7F8FA; border-radius: 8px; font-size: 12px; color: #555; margin-bottom: 6px;">
+            <div style="display:flex; align-items:center; gap:6px;"><span style="color:#DC2626; font-weight:700; font-size:10px;">①</span> 주민등록번호 13자리 (ex. 9901011234567)</div>
+          </div>
+          <div style="padding: 10px 14px; background: #F7F8FA; border-radius: 8px; font-size: 12px; color: #555; margin-bottom: 6px;">
+            <div style="display:flex; align-items:center; gap:6px;"><span style="color:#DC2626; font-weight:700; font-size:10px;">②</span> 성명 (ex. 홍길동)</div>
+          </div>
+          <div style="padding: 10px 14px; background: #F7F8FA; border-radius: 8px; font-size: 12px; color: #555; margin-bottom: 14px;">
+            <div style="display:flex; align-items:center; gap:6px;"><span style="color:#DC2626; font-weight:700; font-size:10px;">③</span> 발급일자 (ex. 20210101)</div>
+          </div>
+          <div style="font-size:11px; font-weight:700; color:#191919; margin-bottom:8px;">ⓘ 주민등록증 입력 항목 안내</div>
+          <div class="id-preview">
+            <div class="tt">주 민 등 록 증</div>
+            <div class="row-preview">
+              <div class="info-fields">
+                <div><span class="num">②</span>홍길동(洪吉童)</div>
+                <div><span class="num">①</span>501111-1234566</div>
+                <div>&nbsp;</div>
+                <div style="margin-top:10px;"><span class="num">③</span>2021.01.01<br/>&nbsp;&nbsp;&nbsp;서울특별시 구로구청장</div>
+              </div>
+              <div class="photo"></div>
+            </div>
+          </div>
+        </div>
+        <div class="fixed-cta">
+          <button class="btn-welcome">인증하기</button>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>09. 실물 신분증 진위 확인</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 09</span><span class="t">웰컴페이 웹뷰 · 신분증 진위 확인</span></div>
+      <h3 class="desc-title">4종 신분증 중 1종 선택 인증</h3>
+      <p class="desc-sub">
+        <b>주민등록증 / 운전면허증 / 외국인등록증 / 여권</b> 4개 탭으로 구성. 탭에 따라 입력 항목이 달라지며, <b>신분증 진위여부 API</b>를 통해 검증됩니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip api">신분증 진위확인 API</span>
+        <span class="chip">4종 탭 전환</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>분기 처리</h4>
+        <ul>
+          <li>진위 검증 <b>성공</b> → 고객확인제도 등록 완료 페이지</li>
+          <li>진위 검증 <b>실패</b> → <span class="hl">"신분증 진위여부 요청정보와 회원정보가 일치하지 않습니다"</span> 팝업</li>
+          <li>API 지연/네트워크 오류 → 에러 UI (재시도)</li>
+          <li>새로고침 / URL 비정상 접근 → "잘못된 접근입니다" 페이지</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 1-10 KYC 완료 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:49</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="result-body">
+          <div class="result-icon"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="result-title">고객확인제도 등록 완료</div>
+          <div class="result-desc">
+            웰컴페이는 기재된 정보를 검증하기 위하여 추가적인 자료를 요구할 수 있으며, 요청된 정보제출을 거부 또는 고객확인 및 검증이 충분히 이루어지지 않을 경우 금융거래가 지연되거나 거절될 수 있습니다.<br/><br/>
+            고객이 제공한 정보는 「금융실명거래 및 비밀보장에 관한 법률」등 관련 법령에 따라 보호됩니다.
+          </div>
+          <div class="result-btn-area">
+            <button class="btn-welcome">완료</button>
+          </div>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>10. 고객확인제도 등록 완료</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 10</span><span class="t">웰컴페이 웹뷰 · KYC 완료</span></div>
+      <h3 class="desc-title">금융거래 전면 허용</h3>
+      <p class="desc-sub">
+        신분증 진위 검증 성공 후 노출. 이 시점부터 충전 / 결제 / 환불 등 모든 <b>금융거래가 허용</b>됩니다.
+        <b>[완료]</b> 클릭 시 어바웃피싱이 제공한 리다이렉트 URL로 이동합니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip action">ACTION: REDIRECT_HOME</span>
+        <span class="chip policy">KYC 재이행 1년 주기</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>KYC 재이행 정책</h4>
+        <ul>
+          <li><b>재이행 만료 1달 전</b> → 고객 알림 (알림톡/푸시)</li>
+          <li><b>재이행 만료일</b> → 고객 알림</li>
+          <li><b>재이행 만료일 다음 날</b> → <span class="hl">충전/결제 제한</span></li>
+          <li>회원정보 조회 API에서 재이행 날짜 확인 가능</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+</div> <!-- end section 1 -->
+
+<!-- ==================== SECTION 2: 머니 충전 + 보너스 ==================== -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-num">2</div>
+    <h2>머니 충전 + 5% 보너스머니 적립</h2>
+    <span class="tag tag-mix">어바웃피싱 + 웰컴페이 웹뷰</span>
+  </div>
+  <p class="section-desc">
+    가입이 완료된 회원은 어바웃피싱 홈 머니카드의 <b>[빠른충전]</b>으로 진입합니다.
+    충전수단은 <b>카드 간편충전 / 전용가상계좌 / 신용카드</b> 3가지. 최초 진입 시 카드 등록이 필요하며, 충전 완료 후 어바웃피싱 정책에 따라 <b>충전 금액의 5%가 보너스머니</b>로 적립됩니다. 총 충전 한도는 200만원.
+  </p>
+
+  <!-- ===== 2-1 홈 머니카드 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar">
+          <span>9:50</span>
+          <div class="statusbar-right"><span>5G</span></div>
+        </div>
+        <div class="af-header">
+          <div class="title">홈.</div>
+          <div class="icons">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke-width="1.8"/><path d="m21 21-4.35-4.35" stroke-width="1.8"/></svg>
+            <svg viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke-width="1.8"/></svg>
+            <svg viewBox="0 0 24 24" fill="none"><line x1="3" y1="12" x2="21" y2="12" stroke-width="1.8"/><line x1="3" y1="6" x2="21" y2="6" stroke-width="1.8"/><line x1="3" y1="18" x2="21" y2="18" stroke-width="1.8"/></svg>
+          </div>
+        </div>
+        <div class="home-banner"><div>평일 출조 10% 할인<br/>대왕 갑오징어 시즌 OPEN</div><div class="txt-sub">태안 · 알뜰하게 출조해요</div><div class="txt-indicator">1 / 8</div></div>
+        <div class="home-grid">
+          <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#3182F6" stroke-width="1.5"><path d="M3 18V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11M3 18h18M8 11h8"/></svg></div><span class="lbl">주꾸미배</span></div>
+          <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#FFB800" stroke-width="1.5"><polygon points="12 2 15 9 22 10 17 15 18 22 12 19 6 22 7 15 2 10 9 9"/></svg></div><span class="lbl">인기중고</span></div>
+          <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.5"><path d="M4 12c0-4 4-6 8-6s8 2 8 6-4 6-8 6-8-2-8-6z"/></svg></div><span class="lbl">쭈갑필수템</span></div>
+          <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#3182F6" stroke-width="1.5"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div><span class="lbl">이달의신상</span></div>
+          <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m9 11 2 2 4-4"/></svg></div><span class="lbl">출석체크</span></div>
+        </div>
+        <div class="af-money-card">
+          <div class="row">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div class="left-icon">M</div>
+              <div>
+                <div class="amount">0 머니</div>
+                <div class="sub">장비구매, 선박예약, 중고거래까지</div>
+              </div>
+            </div>
+            <button class="charge-btn" style="position:relative;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              빠른충전
+              <span class="bonus-badge" style="position:absolute; top:-8px; right:-6px;">+ 보너스</span>
+            </button>
+          </div>
+        </div>
+        <div style="padding: 20px 16px 10px; font-size: 15px; font-weight: 700;">머니 랭킹</div>
+        <div style="padding: 0 16px; font-size: 11px; color: #888;">이번달 머니킹은 누구?</div>
+        <div class="af-tabbar">
+          <div class="tab active"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M3 12 7 8l5 4 5-4 4 4"/><path d="M3 12v7h18v-7"/></svg><span>홈</span></div>
+          <div class="tab"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M5 12h14M12 5v14"/></svg><span>커뮤니티</span></div>
+          <div class="tab"><svg viewBox="0 0 24 24" stroke="currentColor"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4"/></svg><span>예약</span></div>
+          <div class="tab"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 21V11"/></svg><span>중고장터</span></div>
+          <div class="tab"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V5a3 3 0 0 1 6 0v3"/></svg><span>쇼핑</span></div>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>11. 홈 · 머니 잔액 0원</b><span class="phone-tag pt-app">APP</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 11</span><span class="t">어바웃피싱 · 홈</span></div>
+      <h3 class="desc-title">충전 진입점 (빠른충전)</h3>
+      <p class="desc-sub">
+        KYC 완료 직후, 어바웃피싱 홈으로 복귀합니다. 머니 잔액은 <b>0원</b> 상태.
+        머니 카드 우측 <b>[빠른충전]</b> 버튼에는 <b>"+ 보너스"</b> 뱃지가 노출되며 5% 보너스머니 적립 혜택을 암시합니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip">회원상태 AML01 · 정상</span>
+        <span class="chip">KYC 완료</span>
+        <span class="chip action">웹뷰 충전 페이지 진입</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>머니 카드 구성</h4>
+        <ul>
+          <li>좌: 머니 M 아이콘(#FFB800) + 현재잔액 + 서브문구 "장비구매, 선박예약, 중고거래까지"</li>
+          <li>우: 빠른충전 버튼 (다크 배경 · + 보너스 뱃지)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 2-2 충전수단 선택 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:51</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="charge-section">
+          <div class="charge-header">
+            <div class="t">어바웃피싱 머니 충전</div>
+            <div class="right">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+          </div>
+          <div style="font-size:13px; font-weight: 700; color: #191919; margin-bottom: 10px;">충전수단 선택</div>
+          <div class="radio-item active"><div class="rbtn"></div>카드 간편충전</div>
+          <div class="radio-item"><div class="rbtn"></div>전용 가상계좌</div>
+          <div class="radio-item"><div class="rbtn"></div>신용카드</div>
+          <div style="margin-top: 20px; font-size: 13px; font-weight: 700; color: #191919;">간편충전 - 카드 등록하기</div>
+          <div style="margin-top:14px; padding: 20px; background: #FEECEC; border: 1px dashed #FCA5A5; border-radius: 10px; text-align:center; font-size:14px; font-weight:700; color:#DC2626; cursor:pointer;">
+            카드 등록하기
+          </div>
+          <div class="notice-box" style="margin-top:20px;">
+            <ul>
+              <li>충전 후 미사용 시 7일 내 취소 가능합니다.</li>
+              <li>어바웃피싱 머니 충전은 최대 200만원까지 가능합니다.</li>
+              <li>보너스머니는 충전완료 후 즉시 적립됩니다.</li>
+              <li>충전수단/회원별 적립한도에 따라 적립혜택 금액이 달라질 수 있습니다.</li>
+            </ul>
+          </div>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>12. 충전수단 선택</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 12</span><span class="t">웰컴페이 웹뷰 · 충전수단 선택</span></div>
+      <h3 class="desc-title">3가지 충전수단 · 카드 간편충전 우선</h3>
+      <p class="desc-sub">
+        웹뷰 진입 시 <b>카드 간편충전이 기본 선택</b>. 등록된 카드가 없으면 <b>[카드 등록하기]</b> CTA 블록이 노출되고, 가상계좌는 첫 거래 시 발급 버튼이 노출됩니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip policy">한도 200만원</span>
+        <span class="chip">잔액 + 충전요청 ≤ 200만</span>
+        <span class="chip action">카드 등록 플로우</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>유의사항</h4>
+        <ul>
+          <li>충전 후 미사용 시 <b>7일 내 취소</b> 가능</li>
+          <li>잔액 한도 200만원(세 수단 합산)</li>
+          <li>충전 리워드(보너스머니)는 충전 취소/환불 시 <b>회수</b>될 수 있음</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 2-3 카드 등록 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:52</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="charge-section">
+          <div class="charge-header">
+            <div class="t">어바웃피싱 머니 충전</div>
+            <div class="right">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+          </div>
+          <div style="font-size:13px; font-weight: 700; color: #191919; margin-bottom: 10px;">충전수단 선택</div>
+          <div class="radio-item active"><div class="rbtn"></div>카드 간편충전</div>
+          <div class="radio-item"><div class="rbtn"></div>전용 가상계좌</div>
+          <div class="radio-item"><div class="rbtn"></div>신용카드</div>
+          <div style="margin-top: 18px; font-size: 13px; font-weight: 700; color: #191919;">간편충전 - 카드 등록하기</div>
+          <div style="margin-top:10px; padding:8px 10px; background:#191919; color:white; display:inline-block; border-radius:4px; font-size:10px; font-weight:700;">등록 가능한 카드사</div>
+          <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap; font-size:10px; color:#555;">
+            <span style="padding:4px 8px; background:white; border:1px solid #EEE; border-radius:4px;">LOTTECARD</span>
+            <span style="padding:4px 8px; background:white; border:1px solid #EEE; border-radius:4px;">신한카드</span>
+            <span style="padding:4px 8px; background:white; border:1px solid #EEE; border-radius:4px;">KB 국민카드</span>
+            <span style="padding:4px 8px; background:white; border:1px solid #EEE; border-radius:4px;">BC카드</span>
+            <span style="padding:4px 8px; background:white; border:1px solid #EEE; border-radius:4px;">NH농협</span>
+            <span style="padding:4px 8px; background:white; border:1px solid #EEE; border-radius:4px;">우리카드</span>
+            <span style="padding:4px 8px; background:white; border:1px solid #EEE; border-radius:4px;">Hyundai Card</span>
+          </div>
+          <div class="field-label">카드번호 <span style="color:#DC2626;">*</span></div>
+          <input class="field-input" placeholder="카드번호 16자리 입력">
+          <div class="field-label">생년월일 <span style="color:#DC2626;">*</span></div>
+          <input class="field-input" placeholder="YYMMDD">
+          <div style="display:flex; gap:10px;">
+            <div style="flex:1;">
+              <div class="field-label">유효기간 <span style="color:#DC2626;">*</span></div>
+              <input class="field-input" placeholder="MMYY">
+            </div>
+            <div style="flex:0 0 130px;">
+              <div class="field-label">카드 비밀번호 <span style="color:#DC2626;">*</span></div>
+              <input class="field-input" placeholder="2자리" style="letter-spacing:2px;">
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; margin-top:20px;">
+            <div style="width:16px; height:16px; border:1.5px solid #DC2626; border-radius:3px;"></div>
+            <span style="font-size:12px; color:#DC2626; font-weight:700;">(필수) 개인정보 수집·이용 동의</span>
+          </div>
+        </div>
+        <div class="fixed-cta">
+          <button class="btn-welcome">확인</button>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>13. 카드 등록하기</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 13</span><span class="t">웰컴페이 웹뷰 · 카드 정보 등록</span></div>
+      <h3 class="desc-title">빌링키 생성을 위한 카드정보 입력</h3>
+      <p class="desc-sub">
+        카드번호(16) · 생년월일(6) · 유효기간(MMYY) · 카드 비밀번호 앞 2자리 입력 후 <b>빌링키</b>를 발급받습니다.
+        개인정보 수집·이용 동의는 <b>카드 등록 페이지와 동일 페이지</b>에서 받아야 합니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip api">빌링키 발급</span>
+        <span class="chip">마스킹 0000-00**-****-****</span>
+        <span class="chip policy">유효기간 1년 이내 취소 가능</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>입력 UX</h4>
+        <ul>
+          <li>카드번호 4자리씩 입력 후 하이픈 자동 생성, 완료 시 마스킹 변환</li>
+          <li>재수정 위해 입력폼 클릭 시 전체 노출</li>
+          <li>모든 필수값 + 체크박스 입력 시 <b>[확인]</b> 활성</li>
+          <li>검증 실패 → 카드정보 인증실패 팝업 / 성공 → 간편비밀번호 페이지</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 2-4 충전 금액 선택 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:53</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="charge-section">
+          <div class="charge-header">
+            <div class="t">어바웃피싱 머니 충전</div>
+            <div class="right">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+          </div>
+          <div style="font-size:13px; font-weight: 700; color: #191919; margin-bottom: 10px;">충전수단 선택</div>
+          <div class="radio-item active"><div class="rbtn"></div>카드 간편충전</div>
+          <div class="radio-item" style="opacity:0.6;"><div class="rbtn"></div>전용 가상계좌</div>
+          <div class="radio-item" style="opacity:0.6;"><div class="rbtn"></div>신용카드</div>
+          <div class="registered-card">
+            <span class="ccname">삼성카드 8198</span>
+            <button class="del-btn">카드삭제</button>
+          </div>
+          <div class="section-label">충전 요청 금액 <span class="badge-bonus">5% 보너스머니 적립</span></div>
+          <input class="amount-input" value="10만원">
+          <div class="amount-balance-row">
+            <span>어바웃피싱 머니 잔액</span>
+            <span class="bal">0원</span>
+          </div>
+          <div class="amount-grid">
+            <button class="amt-btn">+1만</button>
+            <button class="amt-btn">+3만</button>
+            <button class="amt-btn">+5만</button>
+            <button class="amt-btn selected">+10만</button>
+            <button class="amt-btn">+20만</button>
+            <button class="amt-btn">+50만</button>
+            <button class="amt-btn">+100만</button>
+            <button class="amt-btn">+200만</button>
+          </div>
+          <div style="border-top: 1px solid #F5F5F5; padding-top: 10px; margin-top: 16px;"></div>
+          <div class="bonus-row" style="padding-top:4px;">
+            <span>· 보너스머니 5% 적립</span>
+            <span class="amt">+5,000원</span>
+          </div>
+          <div class="notice-box">
+            <ul>
+              <li>충전 후 미사용 시 7일 내 취소 가능합니다.</li>
+              <li>어바웃피싱 머니 충전은 최대 200만원까지 가능합니다.</li>
+              <li>보너스머니는 충전완료 후 즉시 적립됩니다.</li>
+              <li>충전수단/회원별 적립한도에 따라 적립혜택 금액이 달라질 수 있습니다.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="fixed-cta">
+          <button class="btn-welcome">충전하기</button>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>14. 충전 요청 금액</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 14</span><span class="t">웰컴페이 웹뷰 · 금액 선택</span></div>
+      <h3 class="desc-title">10만원 충전 · 5% 보너스머니 5,000원</h3>
+      <p class="desc-sub">
+        카드 등록 완료 후 노출. 금액 설정 버튼(1/3/5/10/20/50/100/200만) 클릭 시 누적 합산되어 상단에 표시되며, <b>보너스머니 5%</b>가 실시간 계산되어 노출됩니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip policy">보너스머니 5% (충전 정책)</span>
+        <span class="chip">잔액 + 충전액 ≤ 200만</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>유효성 & 버튼 상태</h4>
+        <ul>
+          <li>금액 선택 전 → [충전하기] <b>비활성</b></li>
+          <li>선택 금액이 최대 충전가능액 초과 → 빨간색 문구 + 비활성<br/>
+            · "최대 충전 가능한 총액은 <b>[200-잔액]만원</b>이에요"<br/>
+            · "현재 최대 충전 가능 금액은 [200만원-잔액]이에요"</li>
+          <li>유효값 → <span class="hl">[충전하기] 활성</span> (빨간 CTA)</li>
+        </ul>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>보너스머니 적립 계산</h4>
+        <ul>
+          <li>충전 요청 금액 필드값 기준으로 5% 실시간 노출</li>
+          <li>예: 10만원 충전 → <b class="hl-blue">보너스머니 +5,000원</b> 적립</li>
+          <li>적립 시점: 충전 후 (승인 실패/미승인 시 적립 불가)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 2-5 간편 비밀번호 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:53</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="pin-body">
+          <h2>간편 비밀번호를<br/>입력해주세요</h2>
+          <div class="pin-hint" style="margin-top:30px;">&nbsp;</div>
+          <div class="pin-dots">
+            <div class="pin-dot filled"></div>
+            <div class="pin-dot filled"></div>
+            <div class="pin-dot filled"></div>
+            <div class="pin-dot"></div>
+            <div class="pin-dot"></div>
+            <div class="pin-dot"></div>
+          </div>
+          <div class="pin-error">&nbsp;</div>
+          <div style="text-align:center; font-size:12px; color:#888; text-decoration:underline; margin-bottom: 20px;">비밀번호를 잊으셨나요?</div>
+          <div class="pin-keypad">
+            <div class="pin-key">1</div><div class="pin-key">2</div><div class="pin-key">3</div>
+            <div class="pin-key">4</div><div class="pin-key">5</div><div class="pin-key">6</div>
+            <div class="pin-key">7</div><div class="pin-key">8</div><div class="pin-key">9</div>
+            <div class="pin-key small">전체삭제</div><div class="pin-key">0</div><div class="pin-key">⌫</div>
+          </div>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>15. 간편비밀번호 입력</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 15</span><span class="t">웰컴페이 웹뷰 · PIN 입력 (충전 인증)</span></div>
+      <h3 class="desc-title">카드 충전 승인 인증</h3>
+      <p class="desc-sub">
+        [충전하기] 클릭 후 6자리 PIN 입력 → <b>웰컴페이먼츠 PG</b>로 전달 → 카드사 승인 → 충전 완료.
+      </p>
+      <div class="desc-chips">
+        <span class="chip api">웰컴PG 카드승인</span>
+        <span class="chip">5회 오류 시 잠금</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>실패 처리</h4>
+        <ul>
+          <li>비밀번호 불일치 → 입력 초기화 + "비밀번호가 일치하지 않습니다"</li>
+          <li><b>5회 이상</b> 오류 → <span class="hl">서비스 이용 제한</span> → 본인인증 후 재설정</li>
+          <li>"비밀번호를 잊으셨나요?" → KCB 인증 → PIN 재설정</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 2-6 충전 완료 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:53</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="result-body">
+          <div class="result-icon"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="result-title">어바웃피싱 머니가 충전되었습니다.</div>
+          <div class="summary-card" style="margin-top: 10px;">
+            <div class="row"><span class="k">충전금액</span><span class="v">100,000 원</span></div>
+            <div class="row"><span class="k">충전수단</span><span class="v">신용/체크카드 (삼성 8198)</span></div>
+            <div class="row"><span class="k">충전일시</span><span class="v">2026-04-22 09:53:42</span></div>
+          </div>
+          <div style="background:#FFF8E7; border:1px solid #FDE68A; border-radius:10px; padding:12px 14px; display:flex; align-items:center; gap:10px; font-size:12px; color:#92400E; font-weight:600;">
+            <div style="width:22px; height:22px; background:#FFB800; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:white;">M</div>
+            보너스머니 <b style="color:#B45309;">+5,000원</b> 적립 완료
+          </div>
+          <div class="result-btn-area">
+            <button class="btn-welcome">확인</button>
+          </div>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>16. 충전 완료</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 16</span><span class="t">웰컴페이 웹뷰 · 충전 완료</span></div>
+      <h3 class="desc-title">충전 성공 + 보너스머니 즉시 적립</h3>
+      <p class="desc-sub">
+        PG 승인 완료 후 노출. 충전금액 10만원 + 보너스머니 5,000원 = <b>총 머니 잔액 105,000원</b>.
+        [확인] 클릭 시 진입점에 따라 <b>어바웃피싱 홈</b> 또는 <b>주문서 결제 플로우</b>로 복귀합니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip api">충전 API (무료포인트 지급)</span>
+        <span class="chip">어바웃피싱 정책 · 5%</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>[확인] 분기</h4>
+        <ul>
+          <li>진입점: 마이페이지 → 충전 메인 페이지</li>
+          <li>진입점: 주문서(결제) → 웰컴 웹뷰 창 닫기 → 주문서 결제 플로우 이어감</li>
+          <li>승인 후 오류 발생 시 <b>롤백 트랜잭션</b>으로 원복</li>
+        </ul>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>머니 사용 순서</h4>
+        <ul>
+          <li>유·무료 구분 없이 <b>적립된 순서대로 소진</b></li>
+          <li>단, 충전 시 이벤트성 무료머니는 <b>유료 → 무료</b> 순서로 적립되어 소진</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 2-7 충전 후 홈 복귀 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>9:54</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="af-header">
+          <div class="title">홈.</div>
+          <div class="icons">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke-width="1.8"/><path d="m21 21-4.35-4.35" stroke-width="1.8"/></svg>
+            <svg viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke-width="1.8"/></svg>
+            <svg viewBox="0 0 24 24" fill="none"><line x1="3" y1="12" x2="21" y2="12" stroke-width="1.8"/><line x1="3" y1="6" x2="21" y2="6" stroke-width="1.8"/><line x1="3" y1="18" x2="21" y2="18" stroke-width="1.8"/></svg>
+          </div>
+        </div>
+        <div class="home-banner"><div>평일 출조 10% 할인<br/>대왕 갑오징어 시즌 OPEN</div><div class="txt-sub">태안 · 알뜰하게 출조해요</div><div class="txt-indicator">1 / 8</div></div>
+        <div class="af-money-card" style="margin-top: 8px;">
+          <div class="row">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div class="left-icon">M</div>
+              <div>
+                <div class="amount">105,000 머니</div>
+                <div class="sub">유료 100,000 · 보너스 5,000</div>
+              </div>
+            </div>
+            <button class="charge-btn">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              빠른충전
+            </button>
+          </div>
+          <div style="font-size:10px; color:#10B981; margin-top:10px; font-weight:600;">● 4월 충전 이벤트 · 5% 보너스 적립</div>
+        </div>
+        <div style="padding: 14px 16px;">
+          <div style="background: #FFF8E7; border: 1px solid #FDE68A; border-radius: 12px; padding: 12px 14px; display:flex; align-items:center; gap:10px;">
+            <div style="width:28px; height:28px; background:#FFB800; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color:white;">M</div>
+            <div style="flex:1;">
+              <div style="font-size:12px; font-weight:700; color:#191919;">보너스머니 5,000원 적립 완료</div>
+              <div style="font-size:10px; color:#B45309;">유효기간 1년 · 소멸 D-30/D-7/D-1 알림</div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#BCBCBC" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+        <div style="padding: 16px 16px 10px; font-size: 15px; font-weight: 700;">머니 랭킹</div>
+        <div style="padding: 0 16px; font-size: 11px; color: #888;">이번달 머니킹은 누구?</div>
+        <div class="af-tabbar">
+          <div class="tab active"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M3 12 7 8l5 4 5-4 4 4"/><path d="M3 12v7h18v-7"/></svg><span>홈</span></div>
+          <div class="tab"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M5 12h14M12 5v14"/></svg><span>커뮤니티</span></div>
+          <div class="tab"><svg viewBox="0 0 24 24" stroke="currentColor"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4"/></svg><span>예약</span></div>
+          <div class="tab"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 21V11"/></svg><span>중고장터</span></div>
+          <div class="tab"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V5a3 3 0 0 1 6 0v3"/></svg><span>쇼핑</span></div>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>17. 충전 후 홈 복귀</b><span class="phone-tag pt-app">APP</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 17</span><span class="t">어바웃피싱 · 충전 완료 후 홈</span></div>
+      <h3 class="desc-title">머니 잔액 105,000원 + 적립 토스트</h3>
+      <p class="desc-sub">
+        웹뷰 종료 후 어바웃피싱 홈으로 복귀. 머니카드에 <b>105,000 머니</b>가 반영되고, 유료 100,000 / 보너스 5,000 내역이 표시됩니다. 하단에 보너스머니 적립 알림 카드가 노출됩니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip">유료 + 무료 통합 노출</span>
+        <span class="chip policy">무료머니 유효기간 1년</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>무료머니 소멸 알림</h4>
+        <ul>
+          <li><b>D-30 / D-7 / D-1</b> 푸시 알림 발송</li>
+          <li>내역 페이지에서 "유효기간 만료" 내역 노출</li>
+          <li>매월 말일 00시 배치로 자동 소멸 (복원 불가)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+</div> <!-- end section 2 -->
+
+<!-- ==================== SECTION 3: 쇼핑 결제 ==================== -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-num">3</div>
+    <h2>쇼핑몰 머니 단일결제</h2>
+    <span class="tag tag-app">어바웃피싱 + 웹뷰 PIN</span>
+  </div>
+  <p class="section-desc">
+    어바웃피싱 쇼핑몰 결제는 <b>어바웃피싱 머니 단일결제</b>로 진행됩니다. 상품 총액을 머니 잔액에서 전액 차감하며, 잔액이 부족한 경우 결제 전에 <b>충전 플로우</b>로 유도됩니다.
+    결제 완료 시 <b>구매금액의 1% 페이백 머니</b>가 추가 적립됩니다.
+  </p>
+
+  <!-- ===== 3-1 장바구니 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>10:12</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="af-header">
+          <svg class="af-back" viewBox="0 0 20 20"><polyline points="12 4 6 10 12 16"/></svg>
+          <div style="flex:1; font-size:15px; font-weight:700; padding-left:4px;">장바구니</div>
+          <div class="icons">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke-width="1.8"/></svg>
+            <div style="position:relative;">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M5 8h14l-1 13H6z" stroke-width="1.8"/><path d="M9 8V5a3 3 0 0 1 6 0v3" stroke-width="1.8"/></svg>
+              <span style="position:absolute; top:-6px; right:-8px; background:#FF5050; color:white; font-size:9px; padding:1px 5px; border-radius:999px; font-weight:700;">2</span>
+            </div>
+          </div>
+        </div>
+        <div class="cart-body">
+          <div class="cart-tabs">
+            <div class="cart-tab active">주문 가능 상품 2</div>
+            <div class="cart-tab">주문 불가 상품 1</div>
+          </div>
+          <div style="padding: 10px 16px; display:flex; align-items:center; justify-content:space-between;">
+            <div style="display:flex; align-items:center; gap:8px; font-size:13px;"><div class="cart-cbox checked"></div>전체선택</div>
+            <div style="font-size:12px; color:#888; display:flex; align-items:center; gap:4px;">✕ 선택 삭제</div>
+          </div>
+          <div style="background:#F5F6F8; height:8px;"></div>
+          <div style="padding: 10px 16px 4px; font-size:12px; font-weight:700; color:#191919;">어바웃피싱</div>
+          <div class="cart-item">
+            <div class="cart-cbox checked"></div>
+            <div class="cart-thumb"></div>
+            <div class="cart-detail">
+              <div class="brand">어바웃피싱</div>
+              <div class="name">어바웃피싱 스트레치 우븐 반팔 티셔츠</div>
+              <div style="color:#BCBCBC; font-size:10px; text-decoration:line-through;">49,000원</div>
+              <div class="price-row">
+                <span style="color:#FF5050; font-weight:700;">20%</span>
+                <span class="final">39,000원</span>
+              </div>
+              <div style="margin-top:4px; font-size:10px; color:#555;">옵션: BLACK / M · 수량 1</div>
+            </div>
+          </div>
+          <div style="padding: 10px 16px 4px; font-size:12px; font-weight:700; color:#191919;">다이와</div>
+          <div class="cart-item">
+            <div class="cart-cbox checked"></div>
+            <div class="cart-thumb"></div>
+            <div class="cart-detail">
+              <div class="brand">다이와</div>
+              <div class="name">다이와 소프트 루어 3.5인치</div>
+              <div style="color:#BCBCBC; font-size:10px; text-decoration:line-through;">20,000원</div>
+              <div class="price-row">
+                <span style="color:#FF5050; font-weight:700;">10%</span>
+                <span class="final">18,000원</span>
+              </div>
+              <div style="margin-top:4px; font-size:10px; color:#555;">옵션: 클리어 / 수량 1</div>
+            </div>
+          </div>
+          <div class="cart-totals">
+            <div class="row"><span>전체 상품금액</span><span>69,000원</span></div>
+            <div class="row"><span>할인 금액 합계</span><span class="disc">-14,000원</span></div>
+            <div class="row" style="padding-left:10px; color:#888;"><span>· 상품 즉시할인</span><span>-2,000원</span></div>
+            <div class="row final"><span>예상 결제금액</span><span class="v">55,000원</span></div>
+          </div>
+        </div>
+        <div class="fixed-cta" style="padding-bottom:12px;">
+          <div style="background:#191919; color:white; font-size:11px; font-weight:500; padding: 9px 12px; border-radius:8px; margin-bottom:8px; display:flex; align-items:center; gap:8px;">
+            <div style="width:16px; height:16px; background:#FFB800; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:800; color:white; flex-shrink:0;">M</div>
+            <span>어바웃피싱 머니 단일결제 · <b style="color:#FFB800;">1% 페이백</b> 적립</span>
+          </div>
+          <button class="btn-af-primary" style="border-radius:8px;">55,000원 머니로 결제하기</button>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>18. 쇼핑 장바구니</b><span class="phone-tag pt-app">APP</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 18</span><span class="t">어바웃피싱 · 장바구니</span></div>
+      <h3 class="desc-title">머니 단일결제 + 1% 페이백 배너</h3>
+      <p class="desc-sub">
+        어바웃피싱 쇼핑몰은 <b>어바웃피싱 머니 단일결제</b>만 지원합니다. 결제 버튼 바로 위에 <b>"머니 단일결제 · 1% 페이백 적립"</b> 배너를 노출해 결제 수단이 머니임을 명확히 고지합니다. 상품 합계 69,000원, 즉시할인 2,000원 차감 후 예상 결제 55,000원.
+      </p>
+      <div class="desc-chips">
+        <span class="chip policy">머니 페이백 1%</span>
+        <span class="chip">머니 단일결제</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 3-2 주문서 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>10:13</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="af-header">
+          <svg class="af-back" viewBox="0 0 20 20"><polyline points="12 4 6 10 12 16"/></svg>
+          <div style="flex:1; font-size:15px; font-weight:700; padding-left:4px;">주문서</div>
+          <div class="icons">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 8h14l-1 13H6z" stroke-width="1.8"/></svg>
+          </div>
+        </div>
+        <div style="padding: 14px 16px; border-bottom:1px solid #F5F5F5;">
+          <div style="font-size:14px; font-weight:700; margin-bottom:10px;">결제수단</div>
+          <div class="order-money-block">
+            <div class="hd">
+              <div class="t"><div class="m-ico">M</div>어바웃피싱머니</div>
+              <div class="tag">단일결제 · 1% 페이백</div>
+            </div>
+            <div class="line"><span>현재 보유 머니</span><span class="v" style="color:#191919; font-weight:700;">105,000원</span></div>
+            <div class="line"><span>결제 금액</span><span class="v" style="color:#191919; font-weight:700;">55,000원</span></div>
+            <div class="line" style="border-top:1px solid #EEE; margin-top:6px; padding-top:10px;"><span>결제 후 잔액</span><span class="v blue">50,000원</span></div>
+            <div style="font-size:10px; color:#888; margin-top:10px; line-height:1.5;">
+              ⓘ 어바웃피싱 쇼핑몰은 머니 단일결제만 지원합니다.<br/>
+              ⓘ 잔액 부족 시 결제 전에 충전 플로우로 이동합니다.
+            </div>
+          </div>
+        </div>
+        <div style="padding: 14px 16px;">
+          <div style="font-size:14px; font-weight:700; margin-bottom:10px;">결제 정보</div>
+          <div class="cart-totals" style="margin:0; padding:0;">
+            <div class="row"><span>전체 상품금액</span><span>69,000원</span></div>
+            <div class="row"><span style="color:#191919;">할인 금액 합계</span><span class="disc">-14,000원</span></div>
+            <div class="row" style="padding-left:10px;"><span>· 상품 즉시할인</span><span>-2,000원</span></div>
+            <div class="row" style="padding-left:10px;"><span>· 상품 쿠폰할인</span><span>-12,000원</span></div>
+            <div class="row final"><span>총 결제금액</span><span class="v">55,000원</span></div>
+          </div>
+          <div style="margin-top:14px; padding: 12px 14px; background: #F0F8F4; border:1px solid #D1F2E1; border-radius:10px; display:flex; align-items:center; gap:8px; font-size:11px; color:#047857; font-weight:600;">
+            <div style="width:20px; height:20px; background:#FFB800; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; color:white;">M</div>
+            구매 페이백 +550원 · 리뷰 작성 시 최대 +100원
+          </div>
+        </div>
+        <div class="fixed-cta">
+          <button class="btn-af-primary" style="border-radius:0;">55,000원 머니로 결제</button>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>19. 주문서 · 머니 단일결제</b><span class="phone-tag pt-app">APP</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 19</span><span class="t">어바웃피싱 · 주문서 (결제페이지)</span></div>
+      <h3 class="desc-title">어바웃피싱 머니 단일결제</h3>
+      <p class="desc-sub">
+        어바웃피싱 머니 블록이 최상단에 노출. <b>현재 보유 머니 105,000원</b>에서 결제 금액 <b>55,000원</b>이 차감되어 결제가 완료됩니다. 쇼핑몰은 <b>머니 단일결제</b>만 지원하며, 잔액 부족 시 결제 전에 충전 플로우로 유도합니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip">머니 단일결제</span>
+        <span class="chip api">선불전자지급수단 사용</span>
+        <span class="chip">어바웃피싱 주문번호 1개</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>결제 케이스</h4>
+        <ul>
+          <li><b>잔액 충분</b> → 간편비밀번호(PIN) 입력으로 즉시 완료</li>
+          <li><b>잔액 부족</b> → 결제 전에 "머니 충전 페이지"로 자동 이동</li>
+          <li>결제 성공 시 웰컴페이 거래번호 1개 + 어바웃피싱 주문번호 1개 발급</li>
+          <li>신용/체크카드·네이버페이·카카오페이는 <b>충전 수단</b>으로만 사용 (결제 수단 아님)</li>
+        </ul>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>머니 사용 순서</h4>
+        <ul>
+          <li>적립된 순서대로 소진 (유·무료 통합 잔액으로 노출)</li>
+          <li>단, 충전 시 이벤트성 무료머니는 <b>유료 → 무료</b> 순</li>
+          <li>통합 잔액 200만원 한도</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 3-3 결제 PIN ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>10:14</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="urlbar"><span class="lock"></span>welcomepayplatform.com</div>
+        <div class="pin-body">
+          <h2>간편 비밀번호를<br/>입력해주세요</h2>
+          <div style="margin-top:24px; padding: 14px 14px; background: #F7F8FA; border-radius: 10px; font-size: 12px; color: #555; text-align: left;">
+            <div style="display:flex; justify-content:space-between; padding: 3px 0;"><span>결제수단</span><span style="color:#191919; font-weight:700; display:inline-flex; align-items:center; gap:6px;"><span style="width:14px; height:14px; background:#FFB800; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:8px; font-weight:800; color:white;">M</span>어바웃피싱 머니</span></div>
+            <div style="display:flex; justify-content:space-between; padding: 3px 0;"><span>보유 머니</span><span style="color:#555;">105,000원</span></div>
+            <div style="display:flex; justify-content:space-between; padding: 3px 0; border-top:1px solid #EEE; margin-top:6px; padding-top:8px;"><span style="color:#191919; font-weight:700;">결제금액</span><span style="color:#3182F6; font-weight:700;">55,000원</span></div>
+          </div>
+          <div class="pin-dots" style="margin-top: 18px;">
+            <div class="pin-dot filled"></div>
+            <div class="pin-dot filled"></div>
+            <div class="pin-dot filled"></div>
+            <div class="pin-dot filled"></div>
+            <div class="pin-dot"></div>
+            <div class="pin-dot"></div>
+          </div>
+          <div class="pin-error">&nbsp;</div>
+          <div class="pin-keypad">
+            <div class="pin-key">1</div><div class="pin-key">2</div><div class="pin-key">3</div>
+            <div class="pin-key">4</div><div class="pin-key">5</div><div class="pin-key">6</div>
+            <div class="pin-key">7</div><div class="pin-key">8</div><div class="pin-key">9</div>
+            <div class="pin-key small">전체삭제</div><div class="pin-key">0</div><div class="pin-key">⌫</div>
+          </div>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>20. 결제 PIN 입력</b><span class="phone-tag pt-web">WEBVIEW</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 20</span><span class="t">웰컴페이 웹뷰 · 결제 인증</span></div>
+      <h3 class="desc-title">머니 단일결제 PIN 인증</h3>
+      <p class="desc-sub">
+        간편비밀번호 입력 화면 상단에 <b>결제수단(어바웃피싱 머니)</b>과 <b>결제금액 55,000원</b>이 노출됩니다. PIN 인증 성공 시 머니 잔액에서 즉시 차감 + 어바웃피싱 주문 확정이 트랜잭션으로 처리됩니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip api">머니 즉시 차감</span>
+        <span class="chip">원자적 트랜잭션</span>
+        <span class="chip policy">PG 사용 없음</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>실패 / 분기 처리</h4>
+        <ul>
+          <li><b>PIN 5회 오류</b> → 잠금 + 본인인증 재이행 안내</li>
+          <li><b>잔액 부족</b> (동시성 이슈) → 에러 반환 + 충전 페이지로 이동</li>
+          <li><b>세션 만료 (30분)</b> → 주문서로 복귀</li>
+          <li>결제 성공 후 어바웃피싱 앱으로 복귀 → 주문 완료 화면 노출</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 3-4 결제 완료 ===== -->
+  <div class="screen-row">
+    <div class="phone-wrap">
+      <div class="phone"><div class="phone-notch"></div><div class="phone-inner">
+        <div class="statusbar"><span>10:14</span><div class="statusbar-right"><span>5G</span></div></div>
+        <div class="af-header">
+          <svg class="af-back" viewBox="0 0 20 20"><polyline points="12 4 6 10 12 16"/></svg>
+          <div style="flex:1; font-size:15px; font-weight:700; padding-left:4px;">주문 완료</div>
+        </div>
+        <div class="order-complete">
+          <div class="ico"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <h2>결제가 완료되었습니다</h2>
+          <p class="s">주문번호 · 202604221014-001</p>
+          <div class="receipt">
+            <div class="r"><span class="k">상품금액</span><span class="v">69,000원</span></div>
+            <div class="r"><span class="k">할인 합계</span><span class="v" style="color:#FF5050;">-14,000원</span></div>
+            <div class="r" style="padding-left:10px; color:#888;"><span class="k">상품 즉시할인</span><span class="v" style="font-weight:500; color:#555;">-2,000원</span></div>
+            <div class="r" style="padding-left:10px; color:#888;"><span class="k">상품 쿠폰할인</span><span class="v" style="font-weight:500; color:#555;">-12,000원</span></div>
+            <div class="r final" style="border-top:1px solid #EEE; margin-top:8px; padding-top:10px;"><span class="k" style="color:#191919; font-weight:700;">총 결제</span><span class="v">55,000원</span></div>
+            <div class="r" style="padding-top:6px;"><span class="k">결제수단</span><span class="v">어바웃피싱 머니</span></div>
+            <div class="r"><span class="k">결제 후 잔액</span><span class="v" style="color:#3182F6; font-weight:700;">50,000원</span></div>
+          </div>
+          <div class="m-bonus">
+            <div class="m-ico">M</div>
+            <div style="flex:1; text-align:left;">
+              머니 페이백 <b style="color:#B45309;">+550원</b> 적립 예정<br/>
+              <span style="font-size:10px; color:#B45309; font-weight:500;">배송완료 후 5일 이내 지급</span>
+            </div>
+          </div>
+          <div style="margin-top: 20px; display:flex; gap:8px;">
+            <button class="btn-af-dark" style="flex:1; height:44px;">주문 내역 보기</button>
+            <button style="flex:1; height:44px; background:white; border:1px solid #EEE; font-size:13px; font-weight:600; color:#191919; border-radius:12px;">홈으로</button>
+          </div>
+        </div>
+      </div></div>
+      <div class="phone-label"><b>21. 주문 완료 · 페이백 적립</b><span class="phone-tag pt-app">APP</span></div>
+    </div>
+    <div class="desc-panel">
+      <div class="desc-step"><span class="n">STEP 21</span><span class="t">어바웃피싱 · 주문 완료</span></div>
+      <h3 class="desc-title">머니 단일결제 성공 + 페이백 예약</h3>
+      <p class="desc-sub">
+        어바웃피싱 머니 55,000원 차감 후 주문 완료 페이지로 복귀. 총 결제 <b>55,000원</b>, 결제 후 잔액 <b>50,000원</b>, 머니 페이백 예정 <b>+550원</b>(1%)은 <b>배송완료 후 5일 이내</b> 지급됩니다.
+      </p>
+      <div class="desc-chips">
+        <span class="chip">머니 페이백 1%</span>
+        <span class="chip">주문 상태: 결제완료</span>
+      </div>
+      <div class="desc-block">
+        <h4><span class="dot"></span>후속 정책</h4>
+        <ul>
+          <li>주문 취소 시: 머니 전액 환원 (유료 → 무료 순, 무료머니는 회수)</li>
+          <li>부분 취소: 취소 금액만큼 머니 잔액으로 재환원</li>
+          <li>머니 환불(가상계좌 충전분): 최소 5,000원 · 최대 200만원 / 본인명의 계좌만 가능</li>
+          <li>배송완료 후 5일 → 페이백 머니 +550원(무료머니) 지급</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+</div> <!-- end section 3 -->
+
+<!-- ==================== 정책 요약 ==================== -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-num">4</div>
+    <h2>핵심 정책 요약</h2>
+    <span class="tag tag-mix">REFERENCE</span>
+  </div>
+  <p class="section-desc">
+    화면 구현 시 반드시 지켜야 하는 비즈니스 정책 요약입니다. 상세 내용은 웰컴페이먼츠 기획서 v2.4의 "서비스 정책", "머니 정책(1/2)", "PG 정책" 참고.
+  </p>
+
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; margin-top: 16px;">
+    <div class="screen-row" style="grid-template-columns: 1fr; padding: 24px;">
+      <div class="desc-panel">
+        <div class="desc-step"><span class="n">POLICY</span><span class="t">회원 상태값별 사용 가능 여부</span></div>
+        <h3 class="desc-title">충전 / 결제 / 환불 권한 매트릭스</h3>
+        <div class="desc-block">
+          <h4><span class="dot"></span>KYC 완료 전 (AML01 · 정상)</h4>
+          <ul><li>충전 <b class="hl">불가</b> · 결제 <b class="hl">불가</b> · 환불 <b class="hl">불가</b></li></ul>
+        </div>
+        <div class="desc-block">
+          <h4><span class="dot"></span>KYC 완료 (AML02)</h4>
+          <ul><li>충전 <b class="hl-blue">가능</b> · 결제 <b class="hl-blue">가능</b> · 환불 <b class="hl-blue">가능</b></li></ul>
+        </div>
+        <div class="desc-block">
+          <h4><span class="dot"></span>KYC 만료 / 불량·정지</h4>
+          <ul><li>PG 충전 <b class="hl">불가</b>, 가상계좌 발급 불가(입금은 O → CS 수동 환불 필요)</li></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen-row" style="grid-template-columns: 1fr; padding: 24px;">
+      <div class="desc-panel">
+        <div class="desc-step"><span class="n">POLICY</span><span class="t">머니 정책</span></div>
+        <h3 class="desc-title">유료 / 무료머니 구분</h3>
+        <div class="desc-block">
+          <h4><span class="dot"></span>유료포인트</h4>
+          <ul>
+            <li>충전 코드별 관리, 소멸시효 <b>5년</b></li>
+            <li>신용카드/간편충전 <b>1년 이내 취소 가능</b></li>
+            <li>가상계좌: 취소 불가 → 환불페이지 (최소 5,000 / 최대 200만)</li>
+          </ul>
+        </div>
+        <div class="desc-block">
+          <h4><span class="dot"></span>무료포인트 (보너스머니)</h4>
+          <ul>
+            <li>유효기간 <b>1년</b> · 매월 말일 00시 배치 소멸</li>
+            <li>D-30/D-7/D-1 소멸예정 알림 발송</li>
+            <li>회원가입 시 웰컴포인트 (최초 1회, 재가입/탈퇴 후 재가입 X)</li>
+            <li>충전 후 5% 지급 (승인 실패 시 미지급 / 롤백 시 원복)</li>
+            <li><b class="hl">환불 불가</b> · 소멸 시 복원 불가</li>
+          </ul>
+        </div>
+        <div class="desc-block">
+          <h4><span class="dot"></span>충전 한도 / 사용 순서</h4>
+          <ul>
+            <li>총 잔액 한도 <b>200만원</b> (3수단 합산)</li>
+            <li>월 한도 없음 · 잔액+충전요청 ≤ 200만 충족 시 가능</li>
+            <li>적립 순서대로 소진 (이벤트 무료머니는 유료→무료 순)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen-row" style="grid-template-columns: 1fr; padding: 24px;">
+      <div class="desc-panel">
+        <div class="desc-step"><span class="n">POLICY</span><span class="t">회원탈퇴</span></div>
+        <h3 class="desc-title">탈퇴 조건 + 재가입 제한</h3>
+        <div class="desc-block">
+          <h4><span class="dot"></span>탈퇴 조건</h4>
+          <ul>
+            <li>유료머니 잔액 있으면 <b class="hl">탈퇴 불가</b> → 쇼핑페이지 리다이렉트 / 기부 후 탈퇴 / 나중에하기 선택</li>
+            <li>탈퇴 후 <b>7일간 재가입 제한</b> (2025.10.21 정책)</li>
+            <li>탈퇴 시 머니 기부 처리 (회원상태코드 05)</li>
+          </ul>
+        </div>
+        <div class="desc-block">
+          <h4><span class="dot"></span>데이터 보관</h4>
+          <ul>
+            <li>머니 및 계정 폐기, 거래내역 5년 보관</li>
+            <li>기부 내역은 웰컴페이 사용내역에 포함</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen-row" style="grid-template-columns: 1fr; padding: 24px;">
+      <div class="desc-panel">
+        <div class="desc-step"><span class="n">POLICY</span><span class="t">ACTION 가이드 (웰컴 → 어바웃피싱)</span></div>
+        <h3 class="desc-title">PostMessage Action Type</h3>
+        <div class="desc-block">
+          <h4><span class="dot"></span>7종 Action</h4>
+          <ul>
+            <li><b>SHOW_ALERT</b> · 단순 안내 토스트/다이얼로그</li>
+            <li><b>RETRY</b> · 재시도 UX 제공</li>
+            <li><b>OPEN_KYC</b> · 본인인증 플로우 열기</li>
+            <li><b>OPEN_HELP</b> · 고객센터/문의 열기</li>
+            <li><b>BLOCK_AND_GUIDE</b> · 입력 차단 + 가이드 표시</li>
+            <li><b>REDIRECT_HOME</b> · 홈으로 이동</li>
+            <li><b>OPEN_WITHDRAW_INFO</b> · 탈퇴 안내 화면</li>
+          </ul>
+        </div>
+        <div class="desc-block">
+          <h4><span class="dot"></span>회원상태별 마이페이지 노출 UI</h4>
+          <ul>
+            <li>비로그인 → "어바웃피싱 머니" + [로그인] 버튼</li>
+            <li>웰컴 미가입(머니 미보유) → "가입 즉시 머니 이용 가능" + [머니가입]</li>
+            <li>웰컴 미가입(머니 보유) → "3,000,000 머니 이용 가능" + [머니가입] (+보너스)</li>
+            <li>정상(AML01) → 34,840머니 잔액 + [빠른충전]</li>
+            <li>회원 조회 로딩 → 스켈레톤</li>
+            <li>회원 조회 에러(403-1020) → "회원 정보 조회 실패" + [다시 시도]</li>
+            <li>계정 이용 제한(AML04, 09, 400-4005/4021/4007) → [고객센터]</li>
+            <li>머니/결제 시스템 점검 → "점검 중" + [새로고침]</li>
+            <li>머니 동결/잠금 → "머니 사용 일시 중지" + [고객센터]</li>
+            <li>본인확인 필요(400-1000) → [본인인증]</li>
+            <li>오프라인/네트워크 에러 → [다시 시도]</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div style="text-align:center; padding: 40px 20px; font-size:12px; color:#888; border-top:1px solid #E5E7EB; margin-top:40px;">
+  <div style="margin-bottom:6px;">어바웃피싱 머니 전체 플로우 프로토타입 · v1.0</div>
+  <div>기반: 웰컴페이먼츠 선불 프로세스 v2.4 (2025.12.08) · 어바웃피싱 디자인 시스템 v3</div>
+</div>
+
+</div>
+</body>
+</html>
